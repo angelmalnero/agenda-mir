@@ -2,7 +2,7 @@
 
 Agenda personal para quien está en 6º de Medicina y prepara el MIR. Funciona en móvil, tablet y PC, se instala como app y cada persona monta su propia copia, con sus datos en sus propias cuentas gratuitas.
 
-**Estado:** en construcción. Ya funcionan el acceso, los dos temas y la agenda completa: eventos, repeticiones, plantillas de semana, tiempo libre y «Hoy no llego», también sin conexión. La concentración, los tests y los simulacros llegan por entregas.
+**Estado:** en construcción, pero ya se puede usar. Tiene la agenda completa (eventos, repeticiones, plantillas de semana, tiempo libre y «Hoy no llego»), el modo concentración con sus horas de estudio, una bienvenida que lo configura en tres minutos y copias de seguridad diarias. Todo funciona también sin conexión. Los tests, los simulacros y el TFG llegan por entregas.
 
 ## Con qué está hecha
 
@@ -83,6 +83,57 @@ La primera vez que entres te pedirá activar el segundo factor. Desde ahí se cr
 
 Cuando termine, borra `.env.secretos`: solo vuelve a hacer falta si cambias una clave.
 
+## Copias de seguridad
+
+El plan gratuito de Supabase no las incluye. Cada noche, una tarea de GitHub Actions exporta la base de datos y las cuentas, lo cifra y lo guarda en un repositorio tuyo, privado y aparte. Déjalas funcionando **antes** de meter datos de verdad.
+
+Necesitas la [CLI de GitHub](https://cli.github.com) con la sesión iniciada, las migraciones aplicadas y la app desplegada.
+
+### Activarlas
+
+1. Crea tu pareja de claves. La privada es la única forma de abrir las copias: guárdala en tu gestor de contraseñas. No se queda en ningún otro sitio.
+
+   ```sh
+   npm run copias:clave
+   ```
+
+2. En Supabase, pulsa **Connect** y copia el host del **Session pooler**. Acaba en `.pooler.supabase.com`.
+3. Crea el repositorio privado `agenda-mir-backups` con sus secretos. Usa la clave **pública**:
+
+   ```sh
+   npm run copias:preparar -- age1... HOST.pooler.supabase.com https://TU_APP.workers.dev
+   ```
+
+4. Al acabar te da unas líneas de SQL. Pégalas en el editor de SQL de Supabase: activan un usuario que solo puede leer. No llevan contraseñas, solo sus resúmenes.
+5. Lanza la primera desde ese repositorio, en Actions, **Copia diaria**, **Run workflow**. En Administración verás la fecha de la última.
+
+Se conservan las 30 últimas diarias y la primera de cada uno de los 12 últimos meses. Si una falla, sale vacía o encoge a menos de la mitad, no se guarda, no se borra ninguna antigua y GitHub te avisa por email.
+
+### Comprobar una
+
+Descarga un archivo `.age` de Releases. Esto lo descifra en tu equipo y lo monta en memoria, sin Docker y sin tocar ninguna base de datos. Hazlo con la primera copia y de vez en cuando:
+
+```sh
+npm run copias:comprobar -- copia-2027-01-13-0317.age
+```
+
+### Restaurar
+
+1. Crea un proyecto nuevo de Supabase, o abre el local con `npx supabase start`. No hace falta aplicar las migraciones: van en la copia.
+2. Ejecuta esto. Te pedirá la clave privada y la conexión del destino (en **Connect**, la del Session pooler con el usuario `postgres`), y no enseña ninguna de las dos:
+
+   ```sh
+   npm run copias:restaurar -- copia-2027-01-13-0317.age
+   ```
+
+3. Si es un proyecto nuevo, repite sus ajustes de Authentication, cambia las direcciones y claves de `.env.production.local` y `.env.secretos`, despliega y vuelve a preparar las copias.
+
+O entra todo o no cambia nada. Si el destino ya tiene datos, no los toca salvo que escribas la frase que te pide. Las contraseñas siguen siendo las mismas. El segundo factor puede no funcionar en otro proyecto, porque Supabase lo cifra con una clave propia de cada uno: si pasa, quítalo en Authentication y vuelve a activarlo.
+
+### Borrar datos de las copias
+
+Quien borra todos sus datos desde la app sigue apareciendo en las copias hasta que caducan. Para quitarlos antes, lanza una copia nueva y después borra a mano las anteriores en Releases, cada una con su etiqueta.
+
 ## Si deja de funcionar
 
 - **No carga ningún dato tras unos días sin usarla.** Supabase pausa los proyectos gratuitos sin actividad. Entra en su panel, abre el proyecto y pulsa el botón de reactivar.
@@ -92,6 +143,8 @@ Cuando termine, borra `.env.secretos`: solo vuelve a hacer falta si cambias una 
 ## Privacidad
 
 La administración no puede ver la agenda de nadie desde la app. Aun así, quien administra el proyecto de Supabase puede, técnicamente, leer la base de datos. Díselo a quien vaya a usarla.
+
+Cada persona puede descargar todos sus datos, recuperarlos desde ese archivo y borrarlos, en Más, **Tus datos**.
 
 No hay analítica ni rastreadores, y los registros no guardan contenido.
 
@@ -105,7 +158,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Los permisos se prueban con un PostgreSQL embebido. Para repetirlos en el Supabase local, define `BD_LOCAL_URL` con la dirección de su base de datos.
+Los permisos, y el recorrido completo de copiar, cifrar y restaurar, se prueban con un PostgreSQL embebido. Para repetirlos en el Supabase local, define `BD_LOCAL_URL` con la dirección de su base de datos.
 
 ## Licencia
 

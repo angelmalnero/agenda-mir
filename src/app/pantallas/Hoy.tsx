@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { calcularDia, minutosDe, ocurrencias, type Dia, type Ocurrencia } from '../../compartido/agenda'
 import { borrar, poner } from '../../compartido/cambios'
+import { sesionActiva } from '../../compartido/concentracion'
 import { latidosDe } from '../../compartido/pulso'
 import { choques } from '../../compartido/reparto'
 import { aMinutos, dentroDe, diaRelativo, diaSemana, duracion, duracionCorta, esInvierno, fechaLarga, horaDe, hoyEn, local, lunesDe, minutosDelDia, nombreDia, sumarDias } from '../../compartido/tiempo'
-import type { Inicio, Prioridad } from '../../compartido/valores'
+import { ESTUDIO, type Inicio, type Prioridad } from '../../compartido/valores'
 import { guardar, useDatos } from '../datos/cola'
+import { pantallaCompleta } from '../ui/foco'
 import { Fonen, type EstadoFonen } from '../ui/Fonen'
 import { Casilla, Cruz } from '../ui/iconos'
 import { Monitor } from '../ui/Monitor'
@@ -42,6 +44,10 @@ function Dentro({ datos }: { datos: Inicio }) {
   const detalle = actual ? `Queda ${duracion(Math.ceil((actual.fin - ahora) / 60_000))}`
     : luego[0] ? `Después, ${frase(luego[0].titulo)}` : ''
 
+  const enMarcha = sesionActiva(datos.sesiones)
+  // En prácticas o cenando no se ofrece; en un hueco libre, sí.
+  const foco = enMarcha ? '/concentracion' : !actual ? (vacio ? null : '/concentracion') : ESTUDIO.has(actual.categoria.id) ? `/concentracion?evento=${actual.evento!.id}` : null
+
   return (
     <Pantalla
       nombre="Hoy"
@@ -52,7 +58,12 @@ function Dentro({ datos }: { datos: Inicio }) {
         </span>
       </>}
       cabecera={<>
-        {detalle && <p className="cifras m-0 mt-3 min-h-9 pr-24 tableta:mt-4 tableta:min-h-6 tableta:max-w-[50%] tableta:pr-0">{detalle}</p>}
+        {(detalle || foco) && (
+          <div className="cifras mt-3.5 flex min-h-9 items-center gap-3.5 pr-24 tableta:mt-5 tableta:max-w-[50%] tableta:gap-4.5 tableta:pr-0">
+            {foco && <Link to={foco} onClick={pantallaCompleta} className="boton coral flex-none tableta:min-h-13! tableta:rounded-2xl! tableta:px-7! tableta:text-[1.0625rem]">{enMarcha ? 'Seguir estudiando' : 'Concentrarme'}</Link>}
+            {detalle && <p className="m-0 max-tableta:text-sm">{detalle}</p>}
+          </div>
+        )}
         <div className="relative mt-3 tableta:mt-5">
           {!vacio && (
             <div className="absolute right-0.5 bottom-[calc(100%-.75rem)] flex items-center gap-3.5 tableta:right-0 tableta:bottom-[calc(100%-.5rem)] pc:right-7.5 pc:gap-5">

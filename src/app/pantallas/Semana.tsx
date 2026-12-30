@@ -20,7 +20,7 @@ const fechas = (a: string, b: string) => a === b ? `${numeroDia(a)} de ${nombreM
 
 // ------------------------------------------------------------------ horario
 export const Horario = () => <Con nombre="Tu horario" titulo="Tu horario" subtitulo="Con esto calculo tu tiempo libre">{(d) => <CamposHorario a={d.ajustes} />}</Con>
-function CamposHorario({ a }: { a: Ajustes }) {
+export function CamposHorario({ a, breve = false }: { a: Ajustes; breve?: boolean }) {
   const cambiar = (v: Partial<Ajustes>) => guardar([{ tabla: 'ajustes', tipo: 'poner', datos: v }])
   const comida = (i: number, v: Partial<Ajustes['comidas'][number]>) => cambiar({ comidas: a.comidas.map((c, k) => (k === i ? { ...c, ...v } : c)) })
   return (
@@ -38,16 +38,16 @@ function CamposHorario({ a }: { a: Ajustes }) {
               <input aria-label="Nombre de la comida" className="campo min-h-11.5! px-3!" defaultValue={c.nombre} maxLength={30} onBlur={(e) => { const t = e.target.value.trim(); if (t && t !== c.nombre) comida(i, { nombre: t }) }} />
               <CampoHoraTexto oculto rotulo={`Hora de ${c.nombre}`} valor={c.inicio} alCambiar={(v) => comida(i, { inicio: v })} />
               <select aria-label={`Cuánto dura ${c.nombre}`} className="campo min-h-11.5! px-2!" value={c.minutos} onChange={(e) => comida(i, { minutos: Number(e.target.value) })}>{[...new Set([15, 20, 30, 45, 60, 90, c.minutos])].sort((x, y) => x - y).map((m) => <option key={m} value={m}>{duracion(m)}</option>)}</select>
-              <button className="boton plano min-h-11.5! px-0!" aria-label={`Quitar ${c.nombre}`} onClick={() => cambiar({ comidas: a.comidas.filter((_, k) => k !== i) })}><Cruz /></button>
+              <button type="button" className="boton plano min-h-11.5! px-0!" aria-label={`Quitar ${c.nombre}`} onClick={() => cambiar({ comidas: a.comidas.filter((_, k) => k !== i) })}><Cruz /></button>
             </div>
           ))}
-          {a.comidas.length < 6 && <button className="enlace justify-self-start" onClick={() => cambiar({ comidas: [...a.comidas, { nombre: 'Desayuno', inicio: a.despertar, minutos: 20 }] })}>Añadir una comida</button>}
+          {a.comidas.length < 6 && <button type="button" className="enlace justify-self-start" onClick={() => cambiar({ comidas: [...a.comidas, { nombre: 'Desayuno', inicio: a.despertar, minutos: 20 }] })}>Añadir una comida</button>}
         </div>
       </section>
-      <section className="tarjeta"><h2 id="t-margen">Respiro entre una cosa y otra</h2>
+      {!breve && <section className="tarjeta"><h2 id="t-margen">Respiro entre una cosa y otra</h2>
         <p className="mt-1 mb-2.5 text-texto-2">Minutos que se quedan libres detrás de cada cosa.</p>
         <div role="radiogroup" aria-labelledby="t-margen" className="segmentos">{[0, 5, 10, 15].map((m) => <button key={m} role="radio" aria-checked={a.margen === m} onClick={() => cambiar({ margen: m })}>{m ? `${m} min` : 'Nada'}</button>)}</div>
-      </section>
+      </section>}
     </div>
   )
 }

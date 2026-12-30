@@ -13,19 +13,24 @@ export interface Ajustes { tema: Tema; guardia_desde: string; guardia_hasta: str
   /** Minutos que se dejan libres detrás de cada cosa. */
   margen: number
   /** 1 es lunes y 7, domingo. */
-  dias_libres: number[] }
-export interface Perfil { apodo: string | null; etapa: Etapa; tour_visto_en: string | null }
+  dias_libres: number[]
+  /** "50-10", "25-5", "libre" o el suyo. */
+  ritmo: string; sonido: boolean; vibracion: boolean; pantalla_encendida: boolean }
+export interface Perfil { apodo: string | null; etapa: Etapa; examen: string | null; tour_visto_en: string | null; bienvenida_en: string | null; /** Consejos de Fonen que ya ha cerrado. */ consejos: string[] }
 /** Todo lo que necesita la pantalla Hoy, en una sola petición. Los eventos son los del intervalo y las series vivas. */
-export interface Inicio extends Datos { perfil: Perfil; desde: string; hasta: string }
+export interface Inicio extends Datos { desde: string; hasta: string }
 export interface Cuenta { id: string; email: string; rol: string; activa: boolean; temporal: boolean; ultima_entrada: string | null }
 export interface ContrasenaTemporal { id: string; contrasena: string }
 
 export const AJUSTES_INICIALES: Ajustes = {
   tema: 'quirofano', guardia_desde: '21:30', guardia_hasta: '07:30', tamano_texto: 'normal', mostrar_fonen: true,
-  dormir: '23:30', despertar: '07:30', margen: 0, dias_libres: [7],
+  dormir: '23:30', despertar: '07:30', margen: 0, dias_libres: [7], ritmo: '50-10', sonido: false, vibracion: true, pantalla_encendida: true,
   comidas: [{ nombre: 'Comida', inicio: '14:30', minutos: 45 }, { nombre: 'Cena', inicio: '21:00', minutos: 30 }],
 }
-export const PERFIL_INICIAL: Perfil = { apodo: null, etapa: 'sexto', tour_visto_en: null }
+/** Los consejos de Fonen, uno por pantalla y una sola vez. */
+export const CONSEJOS = ['agenda', 'concentracion'] as const
+
+export const PERFIL_INICIAL: Perfil = { apodo: null, etapa: 'sexto', examen: null, tour_visto_en: null, bienvenida_en: null, consejos: [] }
 
 // ------------------------------------------------------------------ agenda
 export const COLORES = ['menta', 'verde', 'miel', 'agua', 'lila', 'salmon', 'oro', 'cielo', 'malva', 'arena', 'gris'] as const
@@ -69,6 +74,12 @@ export interface Plantilla extends Fila { nombre: string; bloques: Bloque[] }
 /** Festivos y vacaciones: esos días no salen las repeticiones de esas categorías. */
 export interface Pausa extends Fila { nombre: string; desde: string; hasta: string; categorias: string[] }
 
+export interface Tramo { tipo: 'foco' | 'descanso'; /** Pausar no cambia de bloque; descansar o empezar otro, sí. */ bloque: number; inicio: string; fin: string | null; /** Lo que tiene que durar el bloque o el descanso. null: sin límite. */ minutos: number | null }
+/** Una sesión de concentración. */
+export interface Sesion extends Fila { evento_id: string | null; titulo: string; asignatura: string | null; categoria: string; empezada: string; tramos: Tramo[]; acabada: boolean; /** Minutos puestos a mano, si se olvidó de pararla. */ correccion: number | null }
+/** Lo que se le cruza mientras estudia, para luego. */
+export interface Apunte extends Fila { texto: string; hecho: boolean; fecha: string }
+
 export interface Comida { nombre: string; inicio: string; minutos: number }
 
 const cat = (id: string, nombre: string, color: Color, icono: Icono, esfuerzo: number, movible: boolean, minutos: number, orden: number): Categoria =>
@@ -88,11 +99,20 @@ export const CATEGORIAS_INICIALES: readonly Categoria[] = [
   cat('otro', 'Otro', 'gris', 'punto', 2, false, 60, 11),
 ]
 
+/** Categorías desde las que se entra en concentración. */
+export const ESTUDIO: ReadonlySet<string> = new Set(['estudio', 'test', 'simulacro', 'tfg'])
+
 export interface Datos {
+  perfil: Perfil
   ajustes: Ajustes
   categorias: Categoria[]
   eventos: Evento[]
   prioridades: Prioridad[]
   plantillas: Plantilla[]
   pausas: Pausa[]
+  sesiones: Sesion[]
+  apuntes: Apunte[]
 }
+
+/** Las de siempre en el MIR. Puede escribir otra. */
+export const ASIGNATURAS = ['Cardiología', 'Cirugía general', 'Dermatología', 'Digestivo', 'Endocrinología', 'Epidemiología y estadística', 'Ginecología y obstetricia', 'Hematología', 'Infecciosas', 'Inmunología', 'Medicina preventiva', 'Nefrología', 'Neumología', 'Neurología', 'Oftalmología', 'Oncología', 'Otorrinolaringología', 'Pediatría', 'Psiquiatría', 'Reumatología', 'Traumatología', 'Urología'] as const

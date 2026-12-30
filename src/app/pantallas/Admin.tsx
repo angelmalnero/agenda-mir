@@ -11,6 +11,8 @@ import { CambiarContrasena } from './Seguridad'
 const cuando = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
 const situacion = (c: Cuenta) => !c.activa ? 'desactivada' : c.temporal ? 'con contraseña temporal' : c.ultima_entrada ? `última entrada, ${cuando.format(new Date(c.ultima_entrada))}` : 'sin estrenar'
 
+const vieja = (ultima: string) => Date.now() - Date.parse(ultima) > 48 * 3_600_000
+
 type Accion = { tipo: 'contrasena' | 'activar' | 'desactivar'; cuenta: Cuenta }
 const TEXTOS = {
   contrasena: ['¿Crear una contraseña temporal?', 'La actual dejará de valer y se cerrarán sus sesiones. Tendrá que elegir otra al entrar.', 'Crear contraseña'],
@@ -24,6 +26,7 @@ export function Admin() {
   const clave = ['cuentas', yo]
   // No se guarda en el dispositivo: son emails de otras personas.
   const cuentas = useQuery({ queryKey: clave, queryFn: () => api<Cuenta[]>('/admin/cuentas'), meta: { noGuardar: true } })
+  const copia = useQuery({ queryKey: ['copia', yo], queryFn: () => api<{ ultima: string | null }>('/admin/copia'), meta: { noGuardar: true } })
   const [accion, setAccion] = useState<Accion | null>(null)
   const [temporal, setTemporal] = useState<string | null>(null)
   const refrescar = () => qc.invalidateQueries({ queryKey: clave })
@@ -77,10 +80,11 @@ export function Admin() {
             <section className="tarjeta">
               <h2>Estado</h2>
               <dl className="m-0 mt-2.5">
-                {[['Cuentas', cuentas.data ? `${lista.filter((c) => c.activa).length} activas` : 'sin datos'], ['Última copia', 'sin configurar']].map(([k, v]) => (
+                {[['Cuentas', cuentas.data ? `${lista.filter((c) => c.activa).length} activas` : 'sin datos'], ['Última copia', !copia.data ? 'sin datos' : copia.data.ultima ? cuando.format(new Date(copia.data.ultima)) : 'todavía ninguna']].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-3 border-0 border-t-[1.5px] border-solid border-linea py-3"><dt>{k}</dt><dd className="m-0 font-semibold">{v}</dd></div>
                 ))}
               </dl>
+              {copia.data?.ultima && vieja(copia.data.ultima) && <p className="aviso m-0">Lleva más de dos días sin salir ninguna copia. Mira por qué en GitHub Actions.</p>}
             </section>
             <CambiarContrasena />
           </div>

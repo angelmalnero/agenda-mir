@@ -8,6 +8,7 @@ import { guardar, useDatos } from '../datos/cola'
 import { useFuera } from '../datos/consultas'
 import { usePermisos } from '../datos/sesion'
 import { PreguntarAlcance } from '../ui/Alcance'
+import { Consejo } from '../ui/Consejo'
 import { Dialogo } from '../ui/Dialogo'
 import { letraDia } from '../ui/Fecha'
 import { Abajo, Derecha, Izquierda } from '../ui/iconos'
@@ -91,7 +92,7 @@ function Dentro({ datos }: { datos: Inicio }) {
           </div>
           <Link to={`/plantillas?semana=${lunes}`} className="enlace text-texto-2!">{plantilla ? `Plantilla: ${plantilla.nombre.toLowerCase()}` : 'Plantillas'}</Link>
           <div className="ml-auto flex flex-wrap items-center gap-2.5">
-            <button className="boton miel min-h-11! px-4!" onClick={() => buscar(true)}>Buscar un hueco</button>
+            <span className="con-consejo"><button className="boton miel min-h-11! px-4!" onClick={() => buscar(true)}>Buscar un hueco</button><Consejo de="agenda" lado="abajo-derecha">Dime cuánto rato necesitas y te enseño los huecos de tu semana.</Consejo></span>
             <div role="radiogroup" aria-label="Vista" className="segmentos">{VISTAS.map(([v, t]) => <button key={v} role="radio" aria-checked={vista === v} onClick={() => ver({ vista: v })}>{t}</button>)}</div>
           </div>
         </div>
@@ -108,6 +109,7 @@ function Dentro({ datos }: { datos: Inicio }) {
           <Link to={`/plantillas?semana=${lunes}`} className="enlace">Plantillas</Link>
         </div>
       </div>
+      <div className="tableta:hidden"><Consejo de="agenda" lado="menu">Toca un hueco libre para apuntar algo ahí. O pulsa el + y escríbelo como hablas.</Consejo></div>
       {pregunta && <PreguntarAlcance verbo="cambiar" alCerrar={() => preguntar(null)} alElegir={(a) => mover(pregunta.o, pregunta.inicio, pregunta.minutos, a)} />}
       {buscando && <Buscador datos={datos} dia={dia > hoy ? dia : hoy} alCerrar={() => buscar(false)} alElegir={(inicio, minutos, categoria) => void ir(`/anadir?inicio=${inicio}&minutos=${minutos}&categoria=${categoria}`)} />}
     </Pantalla>

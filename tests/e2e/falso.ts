@@ -1,10 +1,11 @@
 import { expect, type Page } from '@playwright/test'
-import { aplicar, type Cambio, type FilaDe } from '../../src/compartido/cambios'
-import { AJUSTES_INICIALES, CATEGORIAS_INICIALES, PERFIL_INICIAL, type Ajustes, type Cuenta, type Datos, type Inicio } from '../../src/compartido/valores'
+import { aplicar, esSuelto, type Cambio, type FilaDe } from '../../src/compartido/cambios'
+import { AJUSTES_INICIALES, CATEGORIAS_INICIALES, CONSEJOS, PERFIL_INICIAL, type Ajustes, type Cuenta, type Datos, type Inicio } from '../../src/compartido/valores'
 
 // Supabase Auth y la API de mentira, para probar la interfaz sin servidor. Los permisos de verdad se prueban aparte.
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
 export interface Meta { rol?: string; contrasena_temporal?: boolean; segundo_factor?: boolean }
+const VISTO = '2027-01-01T09:00:00Z'
 export const ID = '00000000-0000-4000-8000-000000000001'
 
 export function sesion(meta: Meta, aal = 'aal1', email = 'clara@demo.test') {
@@ -20,8 +21,8 @@ export async function montar(p: Page, o: { dentro?: ReturnType<typeof sesion>; a
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problemas.push(m.text()) })
   p.on('pageerror', (e) => problemas.push(e.message))
   if (!o.relojReal) await p.clock.install({ time: new Date(o.hora ?? '2027-01-13T15:20:00Z') })
-  const estado = { problemas, contrasena: '', cambios: 0, /** Código con el que falla guardar. */ fallar: 0, hechos: new Set<string>(),
-    datos: { categorias: [...CATEGORIAS_INICIALES], eventos: [], prioridades: [], plantillas: [], pausas: [], ...o.datos, ajustes: { ...AJUSTES_INICIALES, ...o.ajustes } } as Datos, cuentas: [
+  const estado = { problemas, copia: null as string | null, contrasena: '', cambios: 0, /** Código con el que falla guardar. */ fallar: 0, hechos: new Set<string>(),
+    datos: { categorias: [...CATEGORIAS_INICIALES], eventos: [], prioridades: [], plantillas: [], pausas: [], sesiones: [], apuntes: [], perfil: { ...PERFIL_INICIAL, apodo: 'Clara', tour_visto_en: VISTO, bienvenida_en: VISTO, consejos: [...CONSEJOS] }, ...o.datos, ajustes: { ...AJUSTES_INICIALES, ...o.ajustes } } as Datos, cuentas: [
     { id: ID, email: 'admin@demo.test', rol: 'admin', activa: true, temporal: false, ultima_entrada: null },
     { id: '00000000-0000-4000-8000-000000000002', email: 'clara@demo.test', rol: 'usuaria', activa: true, temporal: false, ultima_entrada: '2027-01-13T06:30:00Z' },
   ] as Cuenta[] }
@@ -51,14 +52,14 @@ export async function montar(p: Page, o: { dentro?: ReturnType<typeof sesion>; a
   })
   await p.route('**/api/**', async (r) => {
     const ruta = new URL(r.request().url()).pathname, m = r.request().method()
-    if (ruta === '/api/inicio') return r.fulfill({ json: { ...estado.datos, perfil: PERFIL_INICIAL, desde: '2026-11-29', hasta: '2027-08-01' } satisfies Inicio })
+    if (ruta === '/api/inicio') return r.fulfill({ json: { ...estado.datos, desde: '2026-11-29', hasta: '2027-08-01' } satisfies Inicio })
     if (ruta === '/api/eventos') return r.fulfill({ json: [] })
     if (ruta === '/api/cambios') {
       if (estado.fallar) return r.fulfill({ status: estado.fallar, json: { error: 'fallo' } })
       const { id, cambios } = r.request().postDataJSON() as { id: string; cambios: Cambio[] }
       // Lo mismo que la función de la base de datos, que se prueba aparte.
       const fila = (d: Datos, c: Cambio): FilaDe[] => {
-        if (c.tabla === 'ajustes') return []
+        if (esSuelto(c)) return []
         const suyo = c.tipo === 'poner' ? c.datos.id : c.id
         return [{ tabla: c.tabla, id: suyo, fila: (d[c.tabla] as { id: string }[]).find((f) => f.id === suyo) ?? null } as FilaDe]
       }
@@ -67,7 +68,7 @@ export async function montar(p: Page, o: { dentro?: ReturnType<typeof sesion>; a
         const choques: FilaDe[] = []
         for (const c of cambios) {
           const [a] = fila(d, c)
-          if (a && c.tabla !== 'ajustes' && (a.fila?.version ?? 0) !== (c.tipo === 'poner' ? c.datos.version : c.version)) choques.push(a)
+          if (a && !esSuelto(c) && (a.fila?.version ?? 0) !== (c.tipo === 'poner' ? c.datos.version : c.version)) choques.push(a)
           d = aplicar(d, [c])
         }
         if (choques.length) return r.fulfill({ status: 409, json: { choques, filas: [] } })
@@ -77,6 +78,15 @@ export async function montar(p: Page, o: { dentro?: ReturnType<typeof sesion>; a
       }
       return r.fulfill({ json: { choques: [], filas: cambios.flatMap((c) => fila(estado.datos, c)) } })
     }
+    if (ruta === '/api/datos') {
+      const { perfil, ...d } = estado.datos
+      if (m === 'GET') return r.fulfill({ json: { app: 'agenda-mir', formato: 1, creado: '2027-01-13T15:20:00Z', datos: { ...d, perfiles: perfil } } })
+      if (estado.fallar) return r.fulfill({ status: estado.fallar, json: { error: 'no_valido' } })
+      const { perfiles, ...n } = m === 'PUT' ? (r.request().postDataJSON() as { datos: Omit<Datos, 'perfil'> & { perfiles: Datos['perfil'] } }).datos : { perfiles: PERFIL_INICIAL, ajustes: AJUSTES_INICIALES, categorias: [...CATEGORIAS_INICIALES], eventos: [], prioridades: [], plantillas: [], pausas: [], sesiones: [], apuntes: [] }
+      estado.datos = { ...n, perfil: perfiles }
+      return r.fulfill({ status: 204 })
+    }
+    if (ruta === '/api/admin/copia') return r.fulfill({ json: { ultima: estado.copia } })
     if (ruta === '/api/admin/cuentas' && m === 'GET') return r.fulfill({ json: estado.cuentas })
     if (ruta.endsWith('/desactivar')) { estado.cuentas[1]!.activa = false; return r.fulfill({ status: 204 }) }
     if (m === 'POST') return r.fulfill({ status: 201, json: { id: ID, contrasena: 'abcd-efgh-jkmn-pqrs-tuvw' } })

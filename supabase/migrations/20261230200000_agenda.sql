@@ -155,6 +155,22 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------- guardar
+-- Las columnas que puede cambiar cada tabla. Lo que no está aquí no se puede guardar.
+create function privado.columnas(tabla text) returns text
+language sql immutable security invoker set search_path = ''
+as $$
+  select case tabla
+    when 'ajustes' then 'tema, guardia_desde, guardia_hasta, tamano_texto, mostrar_fonen, dormir, despertar, comidas, margen, dias_libres'
+    when 'perfiles' then 'apodo, etapa, tour_visto_en'
+    when 'categorias' then 'nombre, color, icono, esfuerzo, movible, minutos, orden, oculta'
+    when 'eventos' then 'titulo, categoria, inicio, minutos, zona, regla, hasta, excepciones, serie_id, fecha_original, plantilla_id, lugar, con, viaje, notas, esfuerzo, movible'
+    when 'prioridades' then 'fecha, texto, hecha, orden'
+    when 'plantillas' then 'nombre, bloques'
+    when 'pausas' then 'nombre, desde, hasta, categorias'
+  end
+$$;
+grant execute on function privado.columnas(text) to authenticated;
+
 -- Un envío se guarda entero o no se guarda. Si alguna fila cambió en otro dispositivo, no toca nada
 -- y devuelve cómo está ahora, para que ella elija.
 create function public.guardar_cambios(envio uuid, cambios jsonb) returns jsonb
@@ -172,7 +188,7 @@ begin
       -- Repetido: ya está hecho, solo hay que decir cómo quedó.
       for c in select * from jsonb_array_elements(cambios) loop
         tabla := c ->> 'tabla';
-        if tabla not in ('categorias', 'eventos', 'prioridades', 'plantillas', 'pausas') then continue; end if;
+        if tabla in ('ajustes', 'perfiles') or privado.columnas(tabla) is null then continue; end if;
         fila := coalesce(c -> 'datos' ->> 'id', c ->> 'id');
         execute format('select privado.limpia(to_jsonb(t)) from public.%I t where t.user_id = $1 and t.id::text = $2', tabla) into actual using yo, fila;
         guardadas := guardadas || jsonb_build_object('tabla', tabla, 'id', fila, 'fila', actual);
@@ -184,23 +200,13 @@ begin
     for c in select * from jsonb_array_elements(cambios) loop
       tabla := c ->> 'tabla';
       datos := c -> 'datos';
-      if tabla = 'ajustes' then
-        insert into public.ajustes (user_id) values (yo) on conflict do nothing;
-        update public.ajustes a set
-          (tema, guardia_desde, guardia_hasta, tamano_texto, mostrar_fonen, dormir, despertar, comidas, margen, dias_libres) =
-          (select r.tema, r.guardia_desde, r.guardia_hasta, r.tamano_texto, r.mostrar_fonen, r.dormir, r.despertar, r.comidas, r.margen, r.dias_libres
-           from jsonb_populate_record(a, datos) r)
-        where a.user_id = yo;
+      cols := privado.columnas(tabla);
+      if cols is null then raise exception 'tabla desconocida' using errcode = '22023'; end if;
+      if tabla in ('ajustes', 'perfiles') then
+        execute format('insert into public.%I (user_id) values ($1) on conflict do nothing', tabla) using yo;
+        execute format('update public.%1$I t set (%2$s) = (select %3$s from jsonb_populate_record(t, $2) r) where t.user_id = $1', tabla, cols, 'r.' || replace(cols, ', ', ', r.')) using yo, datos;
         continue;
       end if;
-      cols := case tabla
-        when 'categorias' then 'nombre, color, icono, esfuerzo, movible, minutos, orden, oculta'
-        when 'eventos' then 'titulo, categoria, inicio, minutos, zona, regla, hasta, excepciones, serie_id, fecha_original, plantilla_id, lugar, con, viaje, notas, esfuerzo, movible'
-        when 'prioridades' then 'fecha, texto, hecha, orden'
-        when 'plantillas' then 'nombre, bloques'
-        when 'pausas' then 'nombre, desde, hasta, categorias'
-      end;
-      if cols is null then raise exception 'tabla desconocida' using errcode = '22023'; end if;
       fila := coalesce(datos ->> 'id', c ->> 'id');
       v := coalesce(datos ->> 'version', c ->> 'version')::integer;
       actual := null;

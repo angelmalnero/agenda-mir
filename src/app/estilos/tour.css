@@ -1,0 +1,41 @@
+/* Solo se carga con el tour. Sin movimiento, cada paso enseña directamente cómo acaba. */
+.tour { min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; font-size: .9375rem; line-height: 1.35; overflow: hidden; padding: calc(.875rem + env(safe-area-inset-top)) 1.5rem calc(2.125rem + env(safe-area-inset-bottom)); }
+.tour-cuerpo { flex: 1; display: flex; flex-direction: column; }
+.tour-escena { flex: 1; min-height: 20rem; display: grid; place-items: center; }
+.tour-texto { min-height: 10.25rem; }
+.tour-texto h1 { margin: 0 0 10px; font-size: 1.8125rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+.tour-texto p { margin: 0; font-size: 1.0625rem; line-height: 1.45; color: #ddf3ec; text-wrap: pretty; }
+.tour-punto { border: 0; background: none; padding: 0 8px; min-height: 44px; display: flex; align-items: center; }
+.tour-punto span { display: block; width: 10px; height: 10px; border-radius: 5px; background: #4e9488; }
+.tour-punto[aria-pressed='true'] span { width: 30px; background: #ffdf8a; }
+.tour-dia { background: var(--pozo); border-radius: 22px; padding: 14px; box-shadow: inset 0 3px 10px rgb(0 0 0 / .45); display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+@media (width < 23rem) { .tour-lienzo { zoom: .85; } }
+@media (width >= 44rem) and (height >= 60rem) { .tour-lienzo { zoom: 1.55; } .tour-lado { width: 30rem; margin: 0 auto; } }
+@media (width >= 72rem) {
+  .tour { padding: 1.75rem 2.75rem 2.75rem; font-size: 1rem; }
+  .tour-cuerpo { flex-direction: row; align-items: center; justify-content: center; gap: 6.875rem; }
+  .tour-escena { flex: none; width: 522px; height: min(520px, 74dvh); min-height: 0; }
+  .tour-lienzo { zoom: 1.55; }
+  .tour-lado { flex: 0 1 30rem; width: auto; margin: 0; }
+  .tour-texto { min-height: 15.625rem; display: flex; flex-direction: column; justify-content: flex-end; margin-bottom: 1.375rem; }
+  .tour-texto h1 { font-size: 3rem; }
+  .tour-texto p { font-size: 1.25rem; }
+}
+@media (width >= 72rem) and (height < 50rem) { .tour-lienzo { zoom: 1.2; } }
+
+@keyframes sube { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+@keyframes entra { from { opacity: 0; transform: translateY(60px) scale(.6); } 70% { transform: translateY(-8px) scale(1.04); } }
+@keyframes traza { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes teclea { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes muda { 0% { transform: translateX(-166px); } 35% { transform: translateX(-166px) translateY(-14px) rotate(-3deg); } 85% { transform: translateY(-14px) rotate(2deg); } 100% { transform: none; } }
+@keyframes onda { from { transform: scale(.6); opacity: .55; } to { transform: scale(1.5); opacity: 0; } }
+.sube { animation: sube .5s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+.entra { animation: entra .8s cubic-bezier(.2, .9, .3, 1.1) backwards; }
+.traza { stroke-dasharray: 1; animation: traza 2.6s ease-in-out backwards; }
+.lenta { animation-duration: 3.6s; }
+.teclea { animation: teclea 1.7s steps(30) .3s backwards; }
+.muda { animation: muda 1.3s ease-in-out .9s backwards; }
+.onda { opacity: 0; animation: onda 2.4s ease-out infinite; }
+.onda-1 { animation-delay: .8s; } .onda-2 { animation-delay: 1.6s; }
+.espera-5 { animation-delay: .5s; } .espera-12 { animation-delay: 1.2s; } .espera-18 { animation-delay: 1.8s; }
+.espera-21 { animation-delay: 2.1s; } .espera-25 { animation-delay: 2.5s; } .espera-28 { animation-delay: 2.8s; }

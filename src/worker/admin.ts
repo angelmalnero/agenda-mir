@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { idCuenta, nuevaCuenta } from '../compartido/esquemas'
 import type { ContrasenaTemporal, Cuenta } from '../compartido/valores'
-import { ErrorBd } from './bd'
+import { bdDe, ErrorBd, sinError } from './bd'
 import { contrasenaTemporal } from './contrasena'
 import type { Entorno } from './entorno'
 import { conSesion } from './sesion'
@@ -60,6 +60,10 @@ export const admin = new Hono<Entorno>()
   .get('/cuentas', async (c) => {
     const { users } = await conSecreto<{ users: UsuarioAuth[] }>(c.env, 'GET', '/auth/v1/admin/users?per_page=50')
     return c.json(users.map(comoCuenta))
+  })
+  .get('/copia', async (c) => {
+    const r = sinError(await bdDe(c.env, c.get('sesion').token).from('copias').select('creado_en').order('id', { ascending: false }).limit(1))
+    return c.json({ ultima: (r as { creado_en: string }[])[0]?.creado_en ?? null })
   })
   .post('/cuentas', zValidator('json', nuevaCuenta), async (c) => {
     const contrasena = contrasenaTemporal()

@@ -1,21 +1,21 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { aHora, aMinutos, diaSemana, mayuscula, nombreDia, nombreMes, numeroDia } from '../../compartido/tiempo'
+import { aHora, hoyEn, aMinutos, diaSemana, mayuscula, nombreDia, nombreMes, numeroDia } from '../../compartido/tiempo'
 
 const Rotulo = ({ id, children }: { id: string; children: ReactNode }) => <label htmlFor={id} className="mb-[3px] block text-sm text-texto-2">{children}</label>
 
 /** Se lee "Jueves 14" y se cambia con el calendario del dispositivo. */
-export function CampoDia({ rotulo, valor, min, alCambiar }: { rotulo: string; valor: string; min?: string; alCambiar: (v: string) => void }) {
+export function CampoDia({ rotulo, valor, min, alCambiar, corto = false }: { rotulo: string; valor: string; min?: string; alCambiar: (v: string) => void; /** "7 enero", para fechas lejanas. Admite no tener ninguna. */ corto?: boolean }) {
   const id = useId()
   const ref = useRef<HTMLInputElement>(null)
-  const texto = `${mayuscula(nombreDia(valor))} ${numeroDia(valor)}`
+  const texto = !valor ? 'Sin fecha' : corto ? `${numeroDia(valor)} ${nombreMes(valor)}${valor.slice(0, 4) === hoyEn(new Date()).slice(0, 4) ? '' : ` ${valor.slice(0, 4)}`}` : `${mayuscula(nombreDia(valor))} ${numeroDia(valor)}`
   return (
     <div className="min-w-0">
       <Rotulo id={id}>{rotulo}</Rotulo>
       <div className="relative rounded-[13px] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-(--foco)">
-        <span aria-hidden="true" className="campo flex min-h-11.5! items-center truncate rounded-[13px]! px-3!">{texto}<span className="hidden text-texto-2 tableta:inline">&nbsp;de {nombreMes(valor)}</span></span>
+        <span aria-hidden="true" className="campo flex min-h-11.5! items-center truncate rounded-[13px]! px-3!">{texto}{!corto && <span className="hidden text-texto-2 tableta:inline">&nbsp;de {nombreMes(valor)}</span>}</span>
         <input ref={ref} id={id} type="date" value={valor} {...(min ? { min } : {})} className="absolute inset-0 h-full w-full opacity-0" title={texto}
           onClick={() => { try { ref.current?.showPicker() } catch { /* el navegador ya lo abre solo */ } }}
-          onChange={(e) => e.target.value && alCambiar(e.target.value)} />
+          onChange={(e) => (e.target.value || corto) && alCambiar(e.target.value)} />
       </div>
     </div>
   )

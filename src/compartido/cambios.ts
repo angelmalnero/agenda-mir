@@ -1,37 +1,52 @@
 import { aInstante, aMinutos, diaSemana, diasEntre, hoyEn, sumarDias, ZONA } from './tiempo'
 import { fechasDe, horaDeInicio, type Ocurrencia } from './agenda'
-import type { Ajustes, Bloque, Categoria, Datos, Evento, Pausa, Plantilla, Prioridad } from './valores'
+import type { Ajustes, Apunte, Bloque, Categoria, Datos, Evento, Pausa, Perfil, Plantilla, Prioridad, Sesion } from './valores'
 
-export interface Tablas { categorias: Categoria; eventos: Evento; prioridades: Prioridad; plantillas: Plantilla; pausas: Pausa }
+export interface Tablas { categorias: Categoria; eventos: Evento; prioridades: Prioridad; plantillas: Plantilla; pausas: Pausa; sesiones: Sesion; apuntes: Apunte }
 export type Tabla = keyof Tablas
-export const TABLAS = ['categorias', 'eventos', 'prioridades', 'plantillas', 'pausas'] as const satisfies readonly Tabla[]
+export const TABLAS = ['categorias', 'eventos', 'prioridades', 'plantillas', 'pausas', 'sesiones', 'apuntes'] as const satisfies readonly Tabla[]
 
 /** `version` es la que tenía la fila al cambiarla: 0 si es nueva. Se guarda la fila entera. */
 export type Cambio =
   | { [T in Tabla]: { tabla: T; tipo: 'poner'; datos: Tablas[T] } }[Tabla]
   | { tabla: Tabla; tipo: 'borrar'; id: string; version: number }
   | { tabla: 'ajustes'; tipo: 'poner'; datos: { [K in keyof Ajustes]?: Ajustes[K] | undefined } }
+  | { tabla: 'perfiles'; tipo: 'poner'; datos: { [K in keyof Perfil]?: Perfil[K] | undefined } }
 
 export const poner = <T extends Tabla>(tabla: T, datos: Tablas[T]): Cambio => ({ tabla, tipo: 'poner', datos }) as Cambio
 export const borrar = (tabla: Tabla, f: { id: string; version: number }): Cambio => ({ tabla, tipo: 'borrar', id: f.id, version: f.version })
+
+/** Ajustes y perfil no llevan versión: solo hay uno y manda lo último. */
+const SUELTO = { ajustes: 'ajustes', perfiles: 'perfil' } as const
+export const esSuelto = (c: Cambio): c is Extract<Cambio, { tabla: 'ajustes' | 'perfiles' }> => c.tabla === 'ajustes' || c.tabla === 'perfiles'
 
 /** Lo que responde el servidor. Con choques no se ha guardado nada: `fila` es cómo está ahora (null si se borró). */
 export interface FilaDe { tabla: Tabla; id: string; fila: Tablas[Tabla] | null }
 export interface Respuesta { choques: FilaDe[]; filas: FilaDe[] }
 
-type Guardado = Pick<Datos, Tabla | 'ajustes'>
+/** Al empezar una sesión de concentración, la que hubiera acaba en ese momento. La base de datos hace lo mismo. */
+function dejarUna(filas: Sesion[], nueva: Sesion): Sesion[] {
+  if (nueva.acabada) return filas
+  return filas.map((s) => {
+    if (s.id === nueva.id || s.acabada) return s
+    const u = s.tramos.at(-1)!
+    return { ...s, version: s.version + 1, acabada: true, tramos: u.fin ? s.tramos : [...s.tramos.slice(0, -1), { ...u, fin: Date.parse(u.inicio) > Date.parse(nueva.empezada) ? u.inicio : nueva.empezada }] }
+  })
+}
+
+type Guardado = Pick<Datos, Tabla | 'ajustes' | 'perfil'>
 /** Lo mismo que hará la base de datos, para verlo al instante y sin conexión. */
 export function aplicar<D extends Guardado>(d: D, cambios: readonly Cambio[]): D {
   const n = { ...d } as D
   for (const c of cambios) {
-    if (c.tabla === 'ajustes') { n.ajustes = { ...n.ajustes, ...c.datos } as Ajustes; continue }
+    if (esSuelto(c)) { const k = SUELTO[c.tabla]; (n as Record<string, unknown>)[k] = { ...n[k], ...c.datos }; continue }
     const filas = n[c.tabla] as { id: string; version: number }[]
     const id = c.tipo === 'poner' ? c.datos.id : c.id
     const i = filas.findIndex((f) => f.id === id)
     const copia = [...filas]
     if (c.tipo === 'borrar') { if (i >= 0) copia.splice(i, 1) }
     else { const f = { ...c.datos, version: c.datos.version + 1 }; if (i >= 0) copia[i] = f; else copia.push(f) }
-    ;(n as Record<Tabla, unknown>)[c.tabla] = copia
+    ;(n as Record<Tabla, unknown>)[c.tabla] = c.tabla === 'sesiones' && c.tipo === 'poner' ? dejarUna(copia as Sesion[], c.datos) : copia
   }
   return n
 }
@@ -41,7 +56,7 @@ export function deshacer(antes: Guardado, cambios: readonly Cambio[]): Cambio[] 
   const despues = aplicar(antes, cambios)
   const vistos = new Set<string>()
   return [...cambios].reverse().flatMap((c): Cambio[] => {
-    if (c.tabla === 'ajustes') return [{ tabla: 'ajustes', tipo: 'poner', datos: Object.fromEntries(Object.keys(c.datos).map((k) => [k, antes.ajustes[k as keyof Ajustes]])) }]
+    if (esSuelto(c)) { const era = antes[SUELTO[c.tabla]] as unknown as Record<string, unknown>; return [{ ...c, datos: Object.fromEntries(Object.keys(c.datos).map((k) => [k, era[k]])) } as Cambio] }
     const id = c.tipo === 'poner' ? c.datos.id : c.id
     if (vistos.has(c.tabla + id)) return []
     vistos.add(c.tabla + id)
@@ -161,7 +176,8 @@ export function aplicarPlantilla(todos: readonly Evento[], p: Plantilla, desde: 
   }
   return salida
 }
-function primerDia(regla: string, desde: string): string | null {
+/** La primera vez que toca una regla semanal desde un día. */
+export function primerDia(regla: string, desde: string): string | null {
   const dias = /BYDAY=([A-Z,]+)/.exec(regla)?.[1]?.split(',').map((x) => LETRAS.indexOf(x as 'MO') + 1)
   if (!dias?.length) return desde
   for (let i = 0; i < 7; i++) if (dias.includes(diaSemana(sumarDias(desde, i)))) return sumarDias(desde, i)
@@ -173,7 +189,7 @@ export function rebasar<D extends Guardado>(d: D, cambios: readonly Cambio[]): C
   const salida: Cambio[] = []
   for (const c of cambios) {
     let n = c
-    if (c.tabla !== 'ajustes') {
+    if (!esSuelto(c)) {
       const id = c.tipo === 'poner' ? c.datos.id : c.id
       const v = (d[c.tabla] as { id: string; version: number }[]).find((f) => f.id === id)?.version
       if (c.tipo === 'poner') n = poner(c.tabla, { ...c.datos, version: v ?? 0 } as never)
@@ -193,7 +209,7 @@ export function ponerFilas<D extends Partial<Record<Tabla, unknown>>>(d: D, fila
     const i = n[f.tabla].findIndex((x) => x.id === f.id)
     const copia = [...n[f.tabla]]
     if (i >= 0) { if (f.fila) copia[i] = f.fila; else copia.splice(i, 1) } else if (f.fila && anadir) copia.push(f.fila)
-    n[f.tabla] = copia
+    n[f.tabla] = f.tabla === 'sesiones' && f.fila ? dejarUna(copia as Sesion[], f.fila as Sesion) : copia
   }
   return n as unknown as D
 }

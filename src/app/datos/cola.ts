@@ -1,6 +1,6 @@
 import { del, entries, set } from 'idb-keyval'
 import { useSyncExternalStore } from 'react'
-import { aplicar, deshacer, ponerFilas, rebasar, type Cambio, type Respuesta } from '../../compartido/cambios'
+import { aplicar, deshacer, esSuelto, ponerFilas, rebasar, type Cambio, type Respuesta } from '../../compartido/cambios'
 import type { Evento, Inicio } from '../../compartido/valores'
 import { api, ErrorApi } from './api'
 import { almacen, claveInicio, cliente } from './consultas'
@@ -136,12 +136,23 @@ async function subir() {
   })
 }
 function confirmar(id: string, r: Respuesta, cambios: Cambio[]) {
-  cliente.setQueryData<Inicio>(claveInicio(id), (d) => d && aplicar(ponerFilas(d, r.filas), cambios.filter((c) => c.tabla === 'ajustes')))
+  cliente.setQueryData<Inicio>(claveInicio(id), (d) => d && aplicar(ponerFilas(d, r.filas), cambios.filter(esSuelto)))
   cliente.setQueriesData<Evento[]>({ queryKey: ['eventos', id] }, (d) => d && ponerFilas({ eventos: d }, r.filas, false).eventos)
 }
 const otraVez = () => { if (estado.atascada) poner({ atascada: false }); void enviar() }
 addEventListener('online', otraVez)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') otraVez() })
+
+/** Cambia todos los datos de golpe, sin que se mezclen con cambios a medio subir. */
+export async function sustituirTodo(hacer: () => Promise<unknown>) {
+  if (estado.pendientes.length || estado.choques.length) throw new Error('pendientes')
+  await sinEnvios(hacer)
+  if (!duena) return
+  cliente.removeQueries({ queryKey: ['eventos', duena] })
+  await cliente.refetchQueries({ queryKey: claveInicio(duena) })
+  cerrarNota()
+  avisar()
+}
 
 // ------------------------------------------------------------------ choques con otro dispositivo
 export function resolver(conLoMio: boolean) {

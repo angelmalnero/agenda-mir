@@ -40,7 +40,7 @@ describe('qué puede hacer cada sesión', () => {
 
 describe('la API sin sesión', () => {
   const env = { SUPABASE_URL: URL_SB } as never
-  it.each([['GET', '/api/inicio'], ['PATCH', '/api/ajustes'], ['PATCH', '/api/perfil'], ['GET', '/api/admin/cuentas'], ['POST', '/api/admin/cuentas']])(
+  it.each([['GET', '/api/inicio'], ['POST', '/api/cambios'], ['GET', '/api/admin/cuentas'], ['POST', '/api/admin/cuentas']])(
     '%s %s devuelve 401', async (method, ruta) => {
       const r = await app.request(ruta, { method }, env)
       expect(r.status).toBe(401)

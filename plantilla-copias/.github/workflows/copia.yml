@@ -1,0 +1,47 @@
+name: Copia diaria
+on:
+  schedule:
+    - cron: '17 3 * * *' # 4:17 en invierno y 5:17 en verano, hora peninsular
+  workflow_dispatch:
+    inputs:
+      aceptar_menor:
+        description: Aceptar una copia mucho más pequeña que la anterior
+        type: boolean
+        default: false
+permissions: { contents: write }
+concurrency: { group: copia, cancel-in-progress: false }
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age > /dev/null
+      - name: Exportar, cifrar y comprobar
+        env:
+          PGHOST: ${{ secrets.PGHOST }}
+          PGUSER: ${{ secrets.PGUSER }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD }}
+          CLAVE_PUBLICA_AGE: ${{ secrets.CLAVE_PUBLICA_AGE }}
+          ACEPTAR_MENOR: ${{ inputs.aceptar_menor || false }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash copiar.sh
+      - name: Guardar como Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          marca="copia-$(date -u +%Y-%m-%d-%H%M)"
+          mv copia.age "$marca.age"
+          gh release create "$marca" "$marca.age" --title "$marca" --notes "Copia cifrada con age."
+          echo "GUARDADA=$marca.age" >> "$GITHUB_ENV"
+      - name: Quitar las caducadas
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: node retener.mjs
+      - name: Avisar a la app
+        env:
+          AVISO_URL: ${{ secrets.AVISO_URL }}
+          AVISO_CLAVE: ${{ secrets.AVISO_CLAVE }}
+        run: |
+          printf 'header = "Authorization: Bearer %s"\n' "$AVISO_CLAVE" |
+            curl -sS --fail -o /dev/null --retry 3 --max-time 30 --config - -H 'Content-Type: application/json' -d "{\"bytes\": $(stat -c %s "$GUARDADA")}" "$AVISO_URL"

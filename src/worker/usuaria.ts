@@ -1,7 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import type { Respuesta } from '../compartido/cambios'
-import { cambioPerfil, envio, intervalo } from '../compartido/esquemas'
+import { archivoDatos, envio, intervalo } from '../compartido/esquemas'
 import { AJUSTES_INICIALES, CATEGORIAS_INICIALES, PERFIL_INICIAL, type Ajustes, type Categoria, type Evento, type Inicio, type Perfil } from '../compartido/valores'
 import { bdDe, sinError } from './bd'
 import type { Entorno } from './entorno'
@@ -34,8 +34,15 @@ export const usuaria = new Hono<Entorno>()
     const r = sinError(await bdDe(c.env, c.get('sesion').token).rpc('guardar_cambios', { envio: id, cambios })) as Respuesta
     return c.json(r, r.choques.length ? 409 : 200)
   })
-  .patch('/perfil', zValidator('json', cambioPerfil), async (c) => {
-    const s = c.get('sesion')
-    const r = await bdDe(c.env, s.token).from('perfiles').upsert({ user_id: s.id, ...c.req.valid('json') }).select('apodo,etapa,tour_visto_en').single<Perfil>()
-    return c.json(sinError(r))
+  .get('/datos', async (c) => {
+    const { perfil, ajustes, ...r } = sinError(await bdDe(c.env, c.get('sesion').token).rpc('exportar_datos')) as Crudo
+    return c.json({ app: 'agenda-mir', formato: 1, creado: new Date().toISOString(), datos: { ...r, perfiles: perfil ?? PERFIL_INICIAL, ajustes: ajustes ? sinSegundos(ajustes) : AJUSTES_INICIALES } })
+  })
+  .put('/datos', zValidator('json', archivoDatos), async (c) => {
+    sinError(await bdDe(c.env, c.get('sesion').token).rpc('sustituir_datos', { datos: c.req.valid('json').datos }))
+    return c.body(null, 204)
+  })
+  .delete('/datos', async (c) => {
+    sinError(await bdDe(c.env, c.get('sesion').token).rpc('sustituir_datos', { datos: {} }))
+    return c.body(null, 204)
   })

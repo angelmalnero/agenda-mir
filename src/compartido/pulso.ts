@@ -37,3 +37,21 @@ export function picoSuelto(esfuerzo: number): string {
   const h = [6, 13, 20, 27, 34][esfuerzo - 1]!
   return `M8 38h12l3 ${(h * .18).toFixed(1)}l4 -${h}l5 ${(h * 1.25).toFixed(1)}l3 -${(h * .43).toFixed(1)}h13`
 }
+
+const vuelta = (r: number, grados: number): [number, number] => { const a = ((grados - 90) * Math.PI) / 180; return [170 + r * Math.cos(a), 170 + r * Math.sin(a)] }
+/** El pulso en círculo de la concentración: veinte latidos por vuelta, empezando arriba. Lienzo de 340. */
+export const PULSO_REDONDO = (() => {
+  const LATIDO = [[7.2, 133], [8.1, 159], [9, 129], [9.9, 129], [10.8, 142], [11.7, 142]] as const
+  const puntos: [number, number][] = []
+  for (let g = 0; g <= 360; g += .9) {
+    const l = LATIDO.find((x) => Math.abs((g % 18) - x[0]) < .01)
+    puntos.push(vuelta(l ? l[1] : 138, g))
+  }
+  return puntos
+})()
+/** Parte la vuelta en lo que va hecho y lo que falta. */
+export function partirVuelta(parte: number) {
+  const i = Math.round(Math.min(1, Math.max(0, parte)) * (PULSO_REDONDO.length - 1))
+  const linea = (l: readonly [number, number][]) => (l.length > 1 ? l.map((q, k) => `${k ? 'L' : 'M'}${n(q[0])} ${n(q[1])}`).join('') : '')
+  return { hecho: linea(PULSO_REDONDO.slice(0, i + 1)), falta: linea(PULSO_REDONDO.slice(i)), punto: PULSO_REDONDO[i]! }
+}

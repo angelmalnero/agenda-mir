@@ -13,7 +13,7 @@ export interface Bd {
   real: boolean
 }
 
-const AUTH_MINIMO = `
+export const AUTH_MINIMO = `
 create role anon nologin; create role authenticated nologin;
 create role service_role nologin bypassrls; create role supabase_auth_admin nologin;
 create schema auth authorization supabase_auth_admin;
@@ -24,6 +24,7 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 create table auth.users (id uuid primary key, email text, encrypted_password text, raw_app_meta_data jsonb, raw_user_meta_data jsonb);
 create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users on delete cascade);
+create table auth.identities (id uuid primary key default gen_random_uuid(), provider_id text not null, user_id uuid not null references auth.users on delete cascade, identity_data jsonb not null, provider text not null);
 create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users on delete cascade, status text, factor_type text, created_at timestamptz default now(), updated_at timestamptz default now());
 alter table auth.users owner to supabase_auth_admin;
 alter table auth.sessions owner to supabase_auth_admin;

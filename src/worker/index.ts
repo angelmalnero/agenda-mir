@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { admin } from './admin'
 import { ErrorBd } from './bd'
 import type { Entorno } from './entorno'
+import { copia } from './copia'
 import { usuaria } from './usuaria'
 
 const app = new Hono<Entorno>()
@@ -19,9 +20,13 @@ app.use('/api/*', async (c, next) => {
   c.header('Referrer-Policy', 'no-referrer')
 })
 // Sin cabeceras CORS: ningún otro origen puede leer la API. La sesión va en Authorization, no en cookies.
-app.use('/api/*', bodyLimit({ maxSize: 256 * 1024, onError: (c) => c.json({ error: 'demasiado_grande' }, 413) }))
+const limite = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: 'demasiado_grande' }, 413) })
+const normal = limite(256 * 1024), entero = limite(8 * 1024 * 1024)
+// Solo restaurar todos sus datos de una vez puede ocupar más.
+app.use('/api/*', (c, next) => (c.req.path === '/api/datos' ? entero : normal)(c, next))
 
 app.route('/api/admin', admin)
+app.route('/api/copia', copia)
 app.route('/api', usuaria)
 app.all('/api/*', (c) => c.json({ error: 'no_existe' }, 404))
 app.notFound((c) => c.json({ error: 'no_existe' }, 404))

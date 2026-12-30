@@ -1,14 +1,15 @@
 import { useId, useMemo, useState, type ReactNode } from 'react'
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { buscarHuecos, encaja, ocurrencia, type Encaje } from '../../compartido/agenda'
 import { borrarEvento, editarEvento, nuevoEvento, poner, reglaSemanal, type Alcance, type Edicion } from '../../compartido/cambios'
 import { interpretar } from '../../compartido/frase'
 import { picoSuelto } from '../../compartido/pulso'
 import { aInstante, diaRelativo, diaSemana, duracion, horaDe, hoyEn, local, mayuscula, sumarDias } from '../../compartido/tiempo'
-import type { Evento, Inicio } from '../../compartido/valores'
+import { ESTUDIO, type Evento, type Inicio } from '../../compartido/valores'
 import { guardar, useDatos } from '../datos/cola'
 import { PreguntarAlcance } from '../ui/Alcance'
 import { CampoDia, CampoHora, DiasSemana } from '../ui/Fecha'
+import { pantallaCompleta } from '../ui/foco'
 import { Pantalla } from '../ui/Pantalla'
 import { useAhora } from '../ui/useAhora'
 
@@ -157,6 +158,7 @@ function Formulario({ datos, evento, vez, base, fijados }: { datos: Inicio; even
           )}
         </div>
         <div className="grid gap-3 tableta:gap-6 pc:sticky pc:top-6">
+          {evento && <Estudiar id={evento.id} categoria={cat.id} />}
           {encaje && <Cabe e={encaje} viaje={f.viaje} propuesto={f.hora === null} alMover={(ms) => { const l = local(ms); cambiar({ fecha: l.fecha, hora: l.min }) }} />}
           {escrito && inicio === null && <section className="tarjeta" role="status"><b className="font-semibold">No veo un hueco de {duracion(f.minutos)} {diaRelativo(f.fecha, hoy)}</b><br />Pon tú la hora, o prueba otro día.</section>}
           <button className="boton coral min-h-13.5! rounded-2xl! text-[1.0625rem]" disabled={!listo}>Guardar</button>
@@ -167,6 +169,9 @@ function Formulario({ datos, evento, vez, base, fijados }: { datos: Inicio; even
     </Pantalla>
   )
 }
+
+const Estudiar = ({ id, categoria }: { id: string; categoria: string }) => ESTUDIO.has(categoria)
+  ? <Link to={`/concentracion?evento=${id}`} onClick={pantallaCompleta} className="boton miel min-h-13.5! rounded-2xl! text-[1.0625rem]">Concentrarme</Link> : null
 
 function Texto({ rotulo, valor, alCambiar, pista = '' }: { rotulo: string; valor: string; alCambiar: (t: string) => void; pista?: string }) {
   const id = useId()

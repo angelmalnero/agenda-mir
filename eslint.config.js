@@ -7,5 +7,5 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   { files: ['src/app/**/*.{ts,tsx}'], plugins: { 'react-hooks': hooks }, rules: hooks.configs.recommended.rules, languageOptions: { globals: globals.browser } },
   { rules: { '@typescript-eslint/no-explicit-any': 'error', 'no-console': ['error', { allow: ['error'] }] } },
-  { files: ['scripts/**', 'tests/**'], rules: { 'no-console': 'off' } },
+  { files: ['scripts/**', 'plantilla-copias/**', 'tests/**'], rules: { 'no-console': 'off' } },
 )
