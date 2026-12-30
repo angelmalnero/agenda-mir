@@ -6,7 +6,18 @@ let bd: Bd
 const ana = randomUUID(), bea = randomUUID(), jefe = randomUUID()
 const A: Quien = { sub: ana, rol: 'usuaria' }
 const ADMIN: Quien = { sub: jefe, rol: 'admin', aal: 'aal2' }
-const PERSONALES = ['perfiles', 'ajustes']
+const PERSONALES = ['perfiles', 'ajustes', 'categorias', 'eventos', 'prioridades', 'plantillas', 'pausas', 'envios']
+/** Una fila mínima de cada tabla. */
+const FILA: Record<string, [string, string]> = {
+  perfiles: ['', ''], ajustes: ['', ''],
+  categorias: [', id, nombre, color, icono, esfuerzo, movible, minutos, orden', `, 'x', 'X', 'verde', 'libro', 3, true, 60, 1`],
+  eventos: [', id, titulo, categoria, inicio, minutos', `, gen_random_uuid(), 'X', 'estudio', '2027-01-13T15:00Z', 60`],
+  prioridades: [', id, fecha, texto', `, gen_random_uuid(), '2027-01-13', 'X'`],
+  plantillas: [', id, nombre', `, gen_random_uuid(), 'X'`],
+  pausas: [', id, nombre, desde, hasta, categorias', `, gen_random_uuid(), 'X', '2027-01-13', '2027-01-14', '{practicas}'`],
+  envios: [', id', ', gen_random_uuid()'],
+}
+const meter = (t: string) => `insert into public.${t} (user_id${FILA[t]![0]}) values ($1${FILA[t]![1]})`
 
 beforeAll(async () => {
   bd = await abrir()
@@ -14,7 +25,7 @@ beforeAll(async () => {
     await bd.filas(`insert into auth.users (id, email, encrypted_password, raw_app_meta_data) values ($1, $2, 'x', $3::jsonb)`,
       [id, `${id}@prueba.test`, `{"rol":"${rol}"}`])
   }
-  for (const id of [ana, bea]) for (const t of PERSONALES) await bd.filas(`insert into public.${t} (user_id) values ($1)`, [id])
+  for (const id of [ana, bea]) for (const t of PERSONALES) await bd.filas(meter(t), [id])
   await bd.filas(`insert into public.registro_admin (admin_id, accion, cuenta_id) values ($1, 'crear_cuenta', $2)`, [jefe, ana])
 }, 60_000)
 
@@ -39,13 +50,13 @@ describe.each(PERSONALES)('tabla %s', (t) => {
   })
   it('no se cambia ni se borra lo de otra', async () => {
     const [e, d] = await como(bd, A, async (f) => [
-      await f(`update public.${t} set version = 9 where user_id = $1 returning 1`, [bea]),
+      await f(`update public.${t} set creado_en = now() where user_id = $1 returning 1`, [bea]),
       await f(`delete from public.${t} where user_id = $1 returning 1`, [bea]),
     ])
     expect([e, d]).toEqual([[], []])
   })
   it('no se crea a nombre de otra ni se le regala una fila', async () => {
-    await expect(como(bd, A, async (f) => { await f(`delete from public.${t}`); await f(`insert into public.${t} (user_id) values ($1)`, [jefe]) }))
+    await expect(como(bd, A, async (f) => { await f(`delete from public.${t}`); await f(meter(t), [jefe]) }))
       .rejects.toThrow(/row-level security/)
     await expect(como(bd, A, (f) => f(`update public.${t} set user_id = $1`, [jefe]))).rejects.toThrow(/row-level security/)
   })

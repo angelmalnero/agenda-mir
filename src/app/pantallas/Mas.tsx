@@ -1,11 +1,9 @@
-import { useIsMutating } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { Ajustes, TamanoTexto, Tema } from '../../compartido/valores'
 import { useAjustes } from '../datos/aspecto'
-import { mensajeDe } from '../datos/api'
 import { auth } from '../datos/auth'
-import { useCambiarAjustes } from '../datos/consultas'
+import { guardar, useCola } from '../datos/cola'
 import { usePermisos } from '../datos/sesion'
 import { Problema } from '../ui/Campo'
 import { Dialogo } from '../ui/Dialogo'
@@ -21,17 +19,15 @@ const Muestra = ({ tema }: { tema: Tema }) => {
 }
 
 export function Mas() {
-  const { id, email } = usePermisos()
-  const a = useAjustes(id)
-  const cambiar = useCambiarAjustes(id)
-  const pendientes = useIsMutating()
+  const { email } = usePermisos()
+  const a = useAjustes()
+  const pendientes = useCola().pendientes.length
   const ir = useNavigate()
   const [salir, setSalir] = useState<'local' | 'global' | null>(null)
-  const poner = (v: Partial<Ajustes>) => cambiar.mutate(v)
+  const poner = (v: Partial<Ajustes>) => guardar([{ tabla: 'ajustes', tipo: 'poner', datos: v }])
 
   return (
     <Pantalla nombre="Más" titulo="A tu gusto" subtitulo="Cambia lo que quieras, se guarda solo">
-      {cambiar.isError && <Problema>{mensajeDe(cambiar.error)}</Problema>}
       <div className="grid items-start gap-3 tableta:grid-cols-2 tableta:gap-6">
         <section className="tarjeta" aria-labelledby="t-tema">
           <h2 id="t-tema">Tema</h2>
@@ -58,6 +54,15 @@ export function Mas() {
           <div className="mt-3 flex min-h-11 items-center justify-between">
             <span id="t-fonen" className="text-base font-semibold">Mostrar a Fonen</span>
             <button role="switch" aria-checked={a.mostrar_fonen} aria-labelledby="t-fonen" className="interruptor" onClick={() => poner({ mostrar_fonen: !a.mostrar_fonen })} />
+          </div>
+        </section>
+        <section className="tarjeta" aria-labelledby="t-semana">
+          <h2 id="t-semana">Tu semana</h2>
+          <div className="mt-2.5 flex flex-wrap gap-2.5">
+            <Link to="/horario" className="boton plano">Sueño, comidas y días libres</Link>
+            <Link to="/plantillas" className="boton plano">Plantillas de semana</Link>
+            <Link to="/pausas" className="boton plano">Festivos y vacaciones</Link>
+            <Link to="/categorias" className="boton plano">Categorías</Link>
           </div>
         </section>
         <section className="tarjeta" aria-labelledby="t-cuenta">

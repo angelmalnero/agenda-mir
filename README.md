@@ -2,7 +2,7 @@
 
 Agenda personal para quien está en 6º de Medicina y prepara el MIR. Funciona en móvil, tablet y PC, se instala como app y cada persona monta su propia copia, con sus datos en sus propias cuentas gratuitas.
 
-**Estado:** en construcción. Hoy están la base, el acceso, los dos temas y la administración de cuentas. La agenda, la concentración, los tests y los simulacros llegan por entregas.
+**Estado:** en construcción. Ya funcionan el acceso, los dos temas y la agenda completa: eventos, repeticiones, plantillas de semana, tiempo libre y «Hoy no llego», también sin conexión. La concentración, los tests y los simulacros llegan por entregas.
 
 ## Con qué está hecha
 

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { foto, montar, sesion } from './falso'
+import { demo } from './demo'
+import { foto, guardado, montar, sesion } from './falso'
 
 const USUARIA = () => sesion({ rol: 'usuaria' })
 
@@ -19,13 +20,13 @@ test('entrar: error discreto, contraseña temporal y paso a Hoy', async ({ page 
   await page.getByLabel('Contraseña nueva').fill('una-larga-de-prueba')
   await page.getByLabel('Repítela').fill('una-larga-de-prueba')
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByRole('heading', { name: /Tu día está/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoy no hay nada' })).toBeVisible()
   expect(e.contrasena).toBe('una-larga-de-prueba')
   expect(e.problemas).toEqual([])
 })
 
 test('hoy, menús y sin desbordes', async ({ page, isMobile }) => {
-  const e = await montar(page, { dentro: USUARIA() })
+  const e = await montar(page, { dentro: USUARIA(), datos: demo() })
   await page.goto('/')
   await expect(page.getByRole('img', { name: /Son las 16:20/ })).toBeVisible()
   await foto(page, 'hoy')
@@ -57,7 +58,7 @@ test('ajustes: tema, letra y vuelta atrás si falla', async ({ page }) => {
   await page.reload()
   await expect(html).toHaveAttribute('data-tema', 'guardia')
   await expect.poll(() => e.cambios).toBe(2)
-  e.fallar = true
+  e.fallar = 422
   await page.getByRole('radio', { name: 'Quirófano' }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(html).toHaveAttribute('data-tema', 'guardia')
@@ -65,7 +66,7 @@ test('ajustes: tema, letra y vuelta atrás si falla', async ({ page }) => {
 })
 
 test('tema según la hora', async ({ page }) => {
-  await montar(page, { dentro: USUARIA(), ajustes: { tema: 'auto' }, hora: '2027-01-13T21:00:00Z' })
+  await montar(page, { dentro: USUARIA(), datos: demo(), ajustes: { tema: 'auto' }, hora: '2027-01-13T21:00:00Z' })
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'guardia')
   await expect(page.getByRole('img', { name: /Son las 22:00/ })).toBeVisible()
@@ -84,9 +85,23 @@ test('seguridad y privacidad', async ({ page }) => {
   expect(e.problemas).toEqual([])
 })
 
+test('sin conexión abre Hoy con lo guardado y avisa', async ({ page, context }) => {
+  await montar(page, { dentro: USUARIA(), ajustes: { tema: 'guardia' }, relojReal: true })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'guardia')
+  await guardado(page)
+  await context.setOffline(true)
+  await page.unroute('**/api/**')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Hoy no hay nada' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'guardia')
+  await expect(page.getByText('Sin conexión')).toBeVisible()
+})
+
 test('cerrar sesión borra lo guardado en el dispositivo', async ({ page }) => {
   await montar(page, { dentro: USUARIA() })
   await page.goto('/mas')
+  await expect(page.getByRole('heading', { name: 'A tu gusto' })).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar sesión' }).click()
   await expect(page.getByRole('heading', { name: 'Hola otra vez' })).toBeVisible()

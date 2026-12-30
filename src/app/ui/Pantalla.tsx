@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import { fechaLarga } from '../../compartido/tiempo'
+import { Conexion } from './Conexion'
 import { useAhora } from './useAhora'
 
 const Mas = () => (
@@ -34,20 +35,21 @@ function MenuSuperior() {
   )
 }
 
-interface Props { titulo: ReactNode; nombre: string; subtitulo?: ReactNode; cabecera?: ReactNode; menu?: boolean; children: ReactNode }
+interface Props { titulo: ReactNode; nombre: string; subtitulo?: ReactNode; cabecera?: ReactNode; menu?: boolean; /** Sin menú inferior en móvil, como en los formularios. */ enfocada?: boolean; className?: string; children: ReactNode }
 
-export function Pantalla({ titulo, nombre, subtitulo, cabecera, menu = true, children }: Props) {
+export function Pantalla({ titulo, nombre, subtitulo, cabecera, menu = true, enfocada = false, className = '', children }: Props) {
   useEffect(() => { document.title = `${nombre} · Agenda` }, [nombre])
   return (
-    <div className={`pantalla ${menu ? '' : 'sin-menu'}`}>
+    <div className={`pantalla ${menu ? '' : 'sin-menu'} ${enfocada ? 'enfocada' : ''} ${className}`}>
       <header className="cabecera">
+        <Conexion />
         {menu && <MenuSuperior />}
         <h1 className="titulo">{titulo}</h1>
         {subtitulo && <p className="m-0 mt-1 text-sobre-verde-2">{subtitulo}</p>}
         {cabecera}
       </header>
       <main className="contenido hoja">{children}</main>
-      {menu && <MenuInferior />}
+      {menu && !enfocada && <MenuInferior />}
     </div>
   )
 }

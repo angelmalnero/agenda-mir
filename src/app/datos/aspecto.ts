@@ -2,18 +2,16 @@ import { useEffect } from 'react'
 import { AJUSTES_INICIALES, type Ajustes } from '../../compartido/valores'
 import { dentroDe, minutosDelDia } from '../../compartido/tiempo'
 import { useAhora } from '../ui/useAhora'
-import { useInicio } from './consultas'
+import { useDatos } from './cola'
 
 export const temaEfectivo = (a: Ajustes, ahora: Date): 'quirofano' | 'guardia' =>
   a.tema === 'auto' ? (dentroDe(minutosDelDia(ahora), a.guardia_desde, a.guardia_hasta) ? 'guardia' : 'quirofano') : a.tema
 
-export function useAjustes(id: string): Ajustes {
-  return useInicio(id).data?.ajustes ?? AJUSTES_INICIALES
-}
+export const useAjustes = (): Ajustes => useDatos()?.ajustes ?? AJUSTES_INICIALES
 
 /** Aplica tema y tamaño de letra, y los recuerda para el próximo arranque. */
-export function useAspecto(id: string) {
-  const datos = useInicio(id).data
+export function useAspecto() {
+  const datos = useDatos()
   const ahora = useAhora()
   const tema = datos && temaEfectivo(datos.ajustes, ahora)
   const texto = datos?.ajustes.tamano_texto

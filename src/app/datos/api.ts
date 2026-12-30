@@ -1,7 +1,7 @@
 import { auth } from './auth'
 
 export class ErrorApi extends Error {
-  constructor(readonly estado: number, readonly codigo: string) { super(codigo) }
+  constructor(readonly estado: number, readonly codigo: string, readonly cuerpo?: unknown) { super(codigo) }
 }
 
 export async function api<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise<T> {
@@ -11,13 +11,17 @@ export async function api<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Pr
   try {
     r = await fetch(`/api${ruta}`, {
       method: metodo,
+      signal: AbortSignal.timeout(20_000),
       headers: { Authorization: `Bearer ${data.session.access_token}`, ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
     })
   } catch {
     throw new ErrorApi(0, 'sin_conexion')
   }
-  if (!r.ok) throw new ErrorApi(r.status, ((await r.json().catch(() => ({}))) as { error?: string }).error ?? 'fallo')
+  if (!r.ok) {
+    const c = (await r.json().catch(() => ({}))) as { error?: string }
+    throw new ErrorApi(r.status, c.error ?? 'fallo', c)
+  }
   return (r.status === 204 ? undefined : await r.json()) as T
 }
 

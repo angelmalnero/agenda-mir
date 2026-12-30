@@ -5,16 +5,16 @@ import { App } from './App'
 import { CADUCA, cliente, persistencia } from './datos/consultas'
 import { ProveedorSesion } from './datos/sesion'
 import './estilos/base.css'
-import { Conexion } from './ui/Conexion'
 import { VersionNueva } from './ui/VersionNueva'
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
     <PersistQueryClientProvider client={cliente} persistOptions={{
-      persister: persistencia, maxAge: CADUCA, buster: '1',
-      dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' && !q.meta?.noGuardar, shouldDehydrateMutation: () => false },
+      persister: persistencia, maxAge: CADUCA, buster: '2',
+      dehydrateOptions: { // También lo que falló al refrescar: sin red, lo de antes sigue valiendo.
+      shouldDehydrateQuery: (q) => q.state.data !== undefined && !q.meta?.noGuardar, shouldDehydrateMutation: () => false },
     }}>
-      <ProveedorSesion><App /><Conexion /><VersionNueva /></ProveedorSesion>
+      <ProveedorSesion><App /><VersionNueva /></ProveedorSesion>
     </PersistQueryClientProvider>
   </StrictMode>,
 )

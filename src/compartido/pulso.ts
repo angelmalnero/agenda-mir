@@ -26,3 +26,14 @@ export function trazarPulso(latidos: readonly Latido[], desde: number, hasta: nu
   const linea = (ps: [number, number][]) => ps.map((p, k) => `${k ? 'L' : 'M'}${n(p[0])} ${n(p[1])}`).join('')
   return { pasado: linea([...puntos.slice(0, i), [x, y]]), futuro: linea([[x, y], ...puntos.slice(i)]), ahora: { x, y } }
 }
+
+/** Una actividad larga late varias veces: más o menos una por hora. */
+export function latidosDe(desde: number, minutos: number): number[] {
+  const n = Math.max(1, Math.ceil((minutos - 15) / 65))
+  return Array.from({ length: n }, (_, i) => desde + (minutos * (i + .5)) / n)
+}
+/** El dibujo de los cinco esfuerzos, para elegir uno. */
+export function picoSuelto(esfuerzo: number): string {
+  const h = [6, 13, 20, 27, 34][esfuerzo - 1]!
+  return `M8 38h12l3 ${(h * .18).toFixed(1)}l4 -${h}l5 ${(h * 1.25).toFixed(1)}l3 -${(h * .43).toFixed(1)}h13`
+}

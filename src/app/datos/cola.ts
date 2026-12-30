@@ -1,0 +1,157 @@
+import { del, entries, set } from 'idb-keyval'
+import { useSyncExternalStore } from 'react'
+import { aplicar, deshacer, ponerFilas, rebasar, type Cambio, type Respuesta } from '../../compartido/cambios'
+import type { Evento, Inicio } from '../../compartido/valores'
+import { api, ErrorApi } from './api'
+import { almacen, claveInicio, cliente } from './consultas'
+
+/**
+ * Los cambios se ven al momento y se guardan en el dispositivo; después se suben en orden.
+ * Lo que se ve = lo último del servidor + los envíos pendientes.
+ */
+interface Envio { id: string; clave: string; cambios: Cambio[]; texto: string | null; choque?: boolean }
+export interface Nota { texto: string; deshacer: (() => void) | null; problema?: boolean }
+interface Estado { cargada: boolean; pendientes: readonly Envio[]; choques: readonly Envio[]; atascada: boolean; nota: Nota | null }
+
+const VACIO: Estado = { cargada: false, pendientes: [], choques: [], atascada: false, nota: null }
+let estado = VACIO
+let duena: string | null = null
+const oyentes = new Set<() => void>()
+const poner = (v: Partial<Estado>) => { estado = { ...estado, ...v }; oyentes.forEach((f) => f()) }
+
+const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('cola')
+const avisar = () => canal?.postMessage(0)
+canal?.addEventListener('message', () => { if (duena) void leerDisco().then(() => cliente.invalidateQueries()) })
+
+const prefijo = () => `envio:${duena}:`
+async function leerDisco() {
+  const todos = (await entries<string, Envio>(almacen)).filter(([k]) => String(k).startsWith(prefijo())).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => v)
+  poner({ cargada: true, pendientes: todos.filter((e) => !e.choque), choques: todos.filter((e) => e.choque) })
+}
+/** Recupera lo que quedó sin subir la última vez. */
+export function abrirCola(id: string) {
+  if (duena === id) return
+  duena = id
+  void leerDisco().catch(() => poner({ cargada: true })).then(enviar)
+}
+export function olvidar() { duena = null; poner(VACIO) }
+
+// ------------------------------------------------------------------ lo que se ve
+let memoria: { base: Inicio; fuera: string; pendientes: readonly Envio[]; vista: Inicio } | null = null
+function vista(): Inicio | undefined {
+  if (!duena) return undefined
+  const base = cliente.getQueryData<Inicio>(claveInicio(duena))
+  if (!base) return undefined
+  const extra = cliente.getQueryCache().findAll({ queryKey: ['eventos', duena] }).filter((q) => q.state.data)
+  const fuera = extra.map((q) => q.state.dataUpdatedAt + q.queryHash).join()
+  if (memoria && memoria.base === base && memoria.fuera === fuera && memoria.pendientes === estado.pendientes) return memoria.vista
+  let con = base
+  if (extra.length) {
+    const hay = new Set(base.eventos.map((e) => e.id))
+    con = { ...base, eventos: [...base.eventos, ...extra.flatMap((q) => q.state.data as Evento[]).filter((e) => !hay.has(e.id) && hay.add(e.id))] }
+  }
+  memoria = { base, fuera, pendientes: estado.pendientes, vista: aplicar(con, estado.pendientes.flatMap((e) => e.cambios)) }
+  return memoria.vista
+}
+const suscribir = (f: () => void) => {
+  oyentes.add(f)
+  const quitar = cliente.getQueryCache().subscribe(f)
+  return () => { oyentes.delete(f); quitar() }
+}
+/** Los datos de la agenda, con los cambios sin subir ya puestos. undefined la primera vez, hasta que llegan. */
+export const useDatos = () => useSyncExternalStore(suscribir, () => (estado.cargada ? vista() : undefined))
+export const useCola = () => useSyncExternalStore(suscribir, () => estado)
+
+// ------------------------------------------------------------------ guardar
+let ultimo = 0
+function encolar(cambios: Cambio[], texto: string | null) {
+  ultimo = Math.max(Date.now(), ultimo + 1)
+  const id = crypto.randomUUID()
+  const e: Envio = { id, clave: `${prefijo()}${ultimo}:${id}`, cambios, texto }
+  poner({ pendientes: [...estado.pendientes, e] })
+  void set(e.clave, e, almacen).catch(() => {}).then(enviar)
+}
+
+let espera: ReturnType<typeof setTimeout> | undefined
+function anotar(nota: Nota) {
+  clearTimeout(espera)
+  poner({ nota })
+  espera = setTimeout(cerrarNota, nota.problema ? 12_000 : 7000)
+}
+export const cerrarNota = () => { clearTimeout(espera); poner({ nota: null }) }
+
+/** Guarda unos cambios. Con `texto`, lo dice abajo y deja deshacerlo. */
+export function guardar(cambios: Cambio[], texto: string | null = null) {
+  const antes = vista()
+  if (!antes || !cambios.length) return
+  const vuelta = deshacer(antes, cambios)
+  encolar(cambios, texto)
+  if (texto) anotar({ texto, deshacer: () => { const v = vista(); if (v) encolar(rebasar(v, vuelta), null); anotar({ texto: 'Como estaba', deshacer: null }) } })
+}
+
+// ------------------------------------------------------------------ subir
+export const sinEnvios = <T,>(f: () => Promise<T>): Promise<T> => navigator.locks.request('cola', f)
+
+let enMarcha: Promise<void> | null = null
+let reintento: ReturnType<typeof setTimeout> | undefined
+export function enviar(): Promise<void> {
+  return (enMarcha ??= subir().finally(() => { enMarcha = null; if (estado.pendientes.length && !estado.atascada && duena) void enviar() }))
+}
+async function subir() {
+  if (!estado.pendientes.length) return
+  clearTimeout(reintento)
+  await sinEnvios(async () => {
+    while (duena && estado.pendientes[0]) {
+      const quien = duena, e = estado.pendientes[0]
+      const quitar = () => estado.pendientes.filter((x) => x !== e)
+      try {
+        const r = await api<Respuesta>('/cambios', 'POST', { id: e.id, cambios: e.cambios })
+        if (duena !== quien) return
+        confirmar(quien, r, e.cambios)
+        poner({ pendientes: quitar(), atascada: false })
+        // Se borra cuando lo confirmado ya está en la caché del dispositivo. Si se recarga antes, repetirlo no hace nada.
+        setTimeout(() => void del(e.clave, almacen).catch(() => {}), 3000)
+      } catch (x) {
+        if (duena !== quien) return
+        const error = x instanceof ErrorApi ? x : new ErrorApi(0, 'fallo')
+        if (error.estado === 409) {
+          const r = error.cuerpo as Respuesta
+          confirmar(quien, { ...r, filas: r.choques }, [])
+          const apartado = { ...e, choque: true }
+          await set(e.clave, apartado, almacen)
+          poner({ pendientes: quitar(), choques: [...estado.choques, apartado] })
+        } else if ([400, 413, 422].includes(error.estado)) {
+          await del(e.clave, almacen)
+          poner({ pendientes: quitar() })
+          anotar({ texto: 'Ese cambio no se ha podido guardar. Lo he dejado como estaba.', deshacer: null, problema: true })
+        } else {
+          // Sin red o servidor con problemas: sigue guardado aquí y se vuelve a intentar.
+          poner({ atascada: true })
+          reintento = setTimeout(() => { poner({ atascada: false }); void enviar() }, 30_000)
+          return
+        }
+      }
+      avisar()
+    }
+  })
+}
+function confirmar(id: string, r: Respuesta, cambios: Cambio[]) {
+  cliente.setQueryData<Inicio>(claveInicio(id), (d) => d && aplicar(ponerFilas(d, r.filas), cambios.filter((c) => c.tabla === 'ajustes')))
+  cliente.setQueriesData<Evento[]>({ queryKey: ['eventos', id] }, (d) => d && ponerFilas({ eventos: d }, r.filas, false).eventos)
+}
+const otraVez = () => { if (estado.atascada) poner({ atascada: false }); void enviar() }
+addEventListener('online', otraVez)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') otraVez() })
+
+// ------------------------------------------------------------------ choques con otro dispositivo
+export function resolver(conLoMio: boolean) {
+  const v = vista()
+  const { choques } = estado
+  poner({ choques: [] })
+  void Promise.all(choques.map((e) => del(e.clave, almacen)))
+  if (conLoMio && v) {
+    const c = rebasar(v, choques.flatMap((e) => e.cambios))
+    if (c.length) encolar(c, null)
+  }
+  avisar()
+}

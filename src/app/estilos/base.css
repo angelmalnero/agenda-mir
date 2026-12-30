@@ -11,7 +11,7 @@
   --fondo: #e3f2ed; --hoja: #e3f2ed; --hoja-filo: #ffffff;
   --tarjeta: #ffffff; --tarjeta-canto: #c5e0d9; --tarjeta-sombra: rgb(10 63 59 / .13);
   --texto: #0a3f3b; --texto-2: #2f625c; --enlace: #0e5a54;
-  --suave: #d3e9e2; --linea: #dcede8; --campo: #e3f2ed; --campo-sombra: rgb(10 63 59 / .2);
+  --suave: #d3e9e2; --linea: #dcede8; --rejilla: #c6dfd8; --campo: #e3f2ed; --campo-sombra: rgb(10 63 59 / .2);
   --verde-a: #1a7d72; --verde-b: #0f5d56; --verde-c: #0a4540; --verde-base: #0c4f49;
   --sobre-verde: #ffffff; --sobre-verde-2: #cdebe3; --pozo: #083b37; --borde-verde: #4e9488;
   --menu: #ffffff; --menu-texto: #0a3f3b; --elegido: #0e5a54; --elegido-segmento: #ffffff;
@@ -23,7 +23,7 @@
   --fondo: #0a2623; --hoja: #0a2623; --hoja-filo: #1d514b;
   --tarjeta: #133b37; --tarjeta-canto: #1d514b; --tarjeta-sombra: rgb(0 0 0 / .25);
   --texto: #e6f5f1; --texto-2: #a9cfc6; --enlace: #d6ede7;
-  --suave: #1f534d; --linea: #1f534d; --campo: #0a2623; --campo-sombra: rgb(0 0 0 / .45);
+  --suave: #1f534d; --linea: #1f534d; --rejilla: #1f534d; --campo: #0a2623; --campo-sombra: rgb(0 0 0 / .45);
   --verde-a: #0f4a44; --verde-b: #0a322e; --verde-c: #071f1c; --verde-base: #0a322e;
   --pozo: #071f1c; --borde-verde: #2c958a;
   --menu: #0d2b28; --menu-texto: #d6ede7; --elegido: #17776d; --elegido-segmento: #17776d;
@@ -101,6 +101,29 @@
   .interruptor[aria-checked='true']::before { background: var(--elegido); }
   .interruptor[aria-checked='true']::after { transform: translateX(21px); }
 
+  /* Colores de categoría: fondo, texto y la barra de las listas. */
+  .c-menta { --c: #cbe5dd; --ct: #0a3f3b; --cb: #7dbcae; }
+  .c-verde { --c: #0e5a54; --ct: #ffffff; --cb: #0e5a54; }
+  .c-miel { --c: #ffdf8a; --ct: #0a3f3b; --cb: #f2b93b; }
+  .c-agua { --c: #8ad0c4; --ct: #0a3f3b; --cb: #2f9c8c; }
+  .c-lila { --c: #ccd5f3; --ct: #1b2a57; --cb: #8396dc; }
+  .c-salmon { --c: #ffb9a8; --ct: #3a0f06; --cb: #ff9b85; }
+  .c-oro { --c: #f2b93b; --ct: #2e2100; --cb: #cf9414; }
+  .c-cielo { --c: #bfe0f2; --ct: #0c3450; --cb: #64a9d0; }
+  .c-malva { --c: #e2d3ef; --ct: #3a2151; --cb: #ab88ca; }
+  .c-arena { --c: #ebddc0; --ct: #43320f; --cb: #bd9f64; }
+  .c-gris { --c: #e9f1ef; --ct: #0a3f3b; --cb: #93b3ab; }
+  [data-tema='guardia'] .c-verde { --c: #17776d; --cb: #4fb0a3; }
+  .barra { width: 6px; height: 24px; border-radius: 3px; background: var(--cb); flex: none; }
+  .bloque { background: var(--c); color: var(--ct); border-radius: 11px; padding: 3px 10px; overflow: hidden; line-height: 1.25; text-align: left; border: 0; box-sizing: border-box; box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .45), 0 3px 7px rgb(10 63 59 / .16); }
+  .bloque.c-verde { box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .2), 0 3px 7px rgb(10 63 59 / .22); }
+  .chapa { background: var(--c); color: var(--ct); border: 0; border-radius: 14px; min-height: 2.75rem; padding: 0 .625rem; font-weight: 500; box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .45); }
+  .chapa[aria-checked='true'] { box-shadow: 0 0 0 3px var(--tarjeta), 0 0 0 5.5px var(--texto); font-weight: 600; }
+  .libre { border: 2px dashed #5fa79b; border-radius: 11px; display: grid; place-items: center; color: var(--texto-2); background: none; box-sizing: border-box; }
+  .fila { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; border-top: 1.5px solid var(--linea); }
+  .fila:first-child { border-top: 0; }
+  .casilla { width: 1.625rem; height: 1.625rem; flex: none; }
+
   .luz { filter: drop-shadow(0 0 5px rgb(190 255 240 / .65)); }
   .late { animation: late 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
   .ladea { animation: ladea 4s ease-in-out infinite; transform-origin: 50% 95%; }
@@ -118,7 +141,7 @@
 .pantalla { min-height: 100dvh; display: flex; flex-direction: column; font-size: .9375rem; }
 .cabecera { flex: none; padding: calc(1.25rem + env(safe-area-inset-top)) 1.375rem 1.125rem; }
 .contenido { flex: 1; display: flex; flex-direction: column; gap: .75rem; padding: 1rem 1rem calc(6.5rem + env(safe-area-inset-bottom)); }
-.sin-menu .contenido { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+.sin-menu .contenido, .enfocada .contenido { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
 .barra-superior { display: none; }
 .barra-inferior {
   position: fixed; inset: auto 0 0; z-index: 10; height: calc(4.5rem + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
@@ -139,8 +162,17 @@
   .barra-superior > a[aria-current='page']:not(.coral) { background: #fff; color: #0a3f3b; box-shadow: 0 3px 0 #a9cfc6, 0 8px 16px rgb(0 0 0 / .2); }
   .cabecera .titulo { font-size: 2.5rem; }
   .tarjeta { border-radius: 1.625rem; padding: 1.25rem 1.625rem; }
+  .enfocada .barra-superior { margin-bottom: 1.125rem; }
   .tarjeta > h2 { font-size: 1.3125rem; }
   .monitor { border-radius: 1.625rem; }
 }
-.dialogo { border: 0; padding: 1.5rem; border-radius: 1.75rem; background: var(--tarjeta); color: var(--texto); width: min(26rem, calc(100vw - 2rem)); margin: auto; box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
+.dialogo { max-height: calc(100dvh - 2rem); box-sizing: border-box; overflow-y: auto; border: 0; padding: 1.5rem; border-radius: 1.75rem; background: var(--tarjeta); color: var(--texto); width: min(26rem, calc(100vw - 2rem)); margin: auto; box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
 .dialogo::backdrop { background: rgb(2 31 28 / .55); }
+
+/* La agenda ocupa todo el ancho: su título va dentro de la tarjeta, como en el diseño. */
+@media (width >= 44rem) {
+  .agenda .barra-superior { margin-bottom: 0; }
+  .agenda .cabecera { padding-bottom: 6rem; }
+  .agenda .contenido { margin-top: -4.625rem; }
+  .agenda .titulo { font-size: 0; }
+}

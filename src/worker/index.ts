@@ -30,6 +30,8 @@ app.onError((e, c) => {
   // Solo la ruta y un código: ni cuerpos, ni tokens, ni mensajes de la base de datos.
   const codigo = e instanceof ErrorBd ? e.codigo : e.name
   console.error(JSON.stringify({ metodo: c.req.method, ruta: routePath(c), codigo }))
+  // Datos que la base no admite: repetirlo no sirve de nada, y el dispositivo tiene que saberlo.
+  if (e instanceof ErrorBd && /^(22|23)/.test(e.codigo)) return c.json({ error: 'no_valido' }, 422)
   return c.json({ error: 'fallo' }, 500)
 })
 

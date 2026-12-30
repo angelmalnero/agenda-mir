@@ -54,6 +54,8 @@ export default defineConfig(({ mode, command }) => {
         workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg}'], navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//], cleanupOutdatedCaches: true },
       }),
     ],
+    // rrule se publica de dos formas y agenda.ts admite ambas; TypeScript ya comprueba los nombres.
+    build: { rolldownOptions: { checks: { importIsUndefined: false } } },
     server: { port: 5173, strictPort: true },
   }
 })
