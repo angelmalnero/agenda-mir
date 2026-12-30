@@ -1,0 +1,45 @@
+# Material de trabajo: nunca se publica
+/prompt-agenda-mir.md
+/diseno/
+/agenda-mir-backups/
+
+# Secretos y configuración personal
+.env*
+.dev.vars*
+!.dev.vars.example
+!.env.example
+*.age
+*.pem
+*.key
+
+# Herramientas locales
+.claude/
+.wrangler/
+supabase/.temp/
+supabase/.branches/
+supabase/signing_keys.json
+
+# Datos: bases locales, exportaciones, copias y capturas
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+/backups/
+/copias/
+/exports/
+/exportaciones/
+/capturas/
+/test-results/
+/playwright-report/
+
+# Dependencias y compilación
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db
+
+.cloudflare/
