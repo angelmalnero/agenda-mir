@@ -13,6 +13,7 @@ const conSemana = (): Partial<Datos> => {
 const pasan = async (p: Page, min: number) => { for (let i = 0; i < min; i++) { await p.clock.runFor(60_000); await p.waitForTimeout(20) } }
 
 test('del evento a la concentración, con su pausa, su descanso y su suma', async ({ page }) => {
+  test.slow() // Simula más de dos horas de reloj, minuto a minuto.
   const e = await montar(page, { dentro: dentro(), datos: conSemana() })
   await page.goto('/')
   await page.getByRole('link', { name: 'Concentrarme' }).click()
