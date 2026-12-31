@@ -65,3 +65,20 @@ test('administración ve la última copia y si llevan días sin salir', async ({
   await expect(page.getByText(/más de dos días/)).toBeVisible()
   await foto(page, 'administracion-copia')
 })
+
+test('recién guardado algo, espera a que acabe de subir y borra todo', async ({ page }) => {
+  const e = await montar(page, { dentro: sesion({ rol: 'usuaria' }), datos: demo() })
+  await page.goto('/mas')
+  const subido = page.waitForResponse('**/api/cambios')
+  await page.getByRole('radio', { name: 'Grande' }).click()
+  await subido
+  // Lo recién subido sigue un momento en el dispositivo: al recargar se repite, y aquí con mala conexión.
+  await page.route('**/api/cambios', async (r) => { await new Promise((f) => setTimeout(f, 1500)); await r.fallback() })
+  await page.goto('/datos')
+  await page.getByRole('button', { name: 'Borrar todos mis datos' }).click()
+  await page.getByLabel(/Escribe BORRAR/).fill('BORRAR')
+  await page.getByRole('button', { name: 'Borrar todo', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Hola, soy Fonen' })).toBeVisible()
+  expect(e.datos.eventos).toEqual([])
+  expect(e.problemas).toEqual([])
+})

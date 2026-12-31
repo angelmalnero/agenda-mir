@@ -109,6 +109,9 @@ export function guardar(cambios: Cambio[], texto: string | null = null) {
 export const sinEnvios = <T,>(f: () => Promise<T>): Promise<T> => navigator.locks.request('cola', f)
 
 let enMarcha: Promise<void> | null = null
+/** Ya subidos, pero aún en el dispositivo por si se recarga. */
+const subidos = new Set<string>()
+const olvidarSubido = (clave: string) => { subidos.delete(clave); return quitarEnvio(clave) }
 let reintento: ReturnType<typeof setTimeout> | undefined
 export function enviar(): Promise<void> {
   return (enMarcha ??= subir().finally(() => { enMarcha = null; if (estado.pendientes.length && !estado.atascada && duena) void enviar() }))
@@ -126,7 +129,8 @@ async function subir() {
         confirmar(quien, r, e.cambios)
         poner({ pendientes: quitar(), atascada: false })
         // Se borra cuando lo confirmado ya está en la caché del dispositivo. Si se recarga antes, repetirlo no hace nada.
-        setTimeout(() => void quitarEnvio(e.clave), 3000)
+        subidos.add(e.clave)
+        setTimeout(() => void olvidarSubido(e.clave), 3000)
       } catch (x) {
         if (duena !== quien) return
         const error = x instanceof ErrorApi ? x : new ErrorApi(0, 'fallo')
@@ -163,7 +167,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /** Cambia todos los datos de golpe, sin que se mezclen con cambios a medio subir. */
 export async function sustituirTodo(hacer: () => Promise<unknown>) {
+  if (!estado.cargada) await leerDisco()
+  // Lo que esté a medio subir termina antes; si no se puede, no se toca nada.
+  if (estado.pendientes.length) await enviar()
   if (estado.pendientes.length || estado.choques.length) throw new Error('pendientes')
+  // Que al recargar no se repitan cambios de antes sobre los datos nuevos.
+  await Promise.all([...subidos].map(olvidarSubido))
   await sinEnvios(hacer)
   if (!duena) return
   cliente.removeQueries({ queryKey: ['eventos', duena] })
