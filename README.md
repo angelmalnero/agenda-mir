@@ -2,7 +2,9 @@
 
 Agenda personal para quien está en 6º de Medicina y prepara el MIR. Funciona en móvil, tablet y PC, se instala como app y cada persona monta su propia copia, con sus datos en sus propias cuentas gratuitas.
 
-**Estado:** en construcción, pero ya se puede usar. Tiene la agenda completa (eventos, repeticiones, plantillas de semana, tiempo libre y «Hoy no llego»), el modo concentración con sus horas de estudio, una bienvenida que lo configura en tres minutos y copias de seguridad diarias. Todo funciona también sin conexión. Los tests, los simulacros y el TFG llegan por entregas.
+**Estado:** en construcción, pero ya se puede usar. Tiene la agenda completa (eventos, repeticiones, plantillas de semana, tiempo libre y «Hoy no llego»), el modo concentración con sus horas de estudio, y la parte del MIR: vueltas, asignaturas, tests, simulacros con sus repasos colocados en la agenda y cuaderno de errores. También lleva las rotaciones y el TFG, una bienvenida que lo configura en tres minutos y copias de seguridad diarias. Todo funciona también sin conexión.
+
+Los datos del examen (preguntas, tiempo y cuánto resta un fallo) son los de convocatorias recientes y se cambian en la app. El peso de cada asignatura lo pone cada persona, y el percentil y el puesto solo salen si los da su academia: la app no los calcula. El plan de la academia se puede importar pegando el texto o con un CSV.
 
 ## Con qué está hecha
 
@@ -91,7 +93,7 @@ Necesitas la [CLI de GitHub](https://cli.github.com) con la sesión iniciada, la
 
 ### Activarlas
 
-1. Crea tu pareja de claves. La privada es la única forma de abrir las copias: guárdala en tu gestor de contraseñas. No se queda en ningún otro sitio.
+1. Crea tu pareja de claves. La privada es la única forma de abrir las copias: guárdala en tu gestor de contraseñas. No se queda en ningún otro sitio. La pública queda en `.env.copias.local`.
 
    ```sh
    npm run copias:clave

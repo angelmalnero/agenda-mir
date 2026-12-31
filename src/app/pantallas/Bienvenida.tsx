@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { borrar, nuevoEvento, poner, primerDia, reglaSemanal, type Cambio } from '../../compartido/cambios'
+import { correccionDe } from '../../compartido/mir'
 import { aInstante, hoyEn, local, lunesDe } from '../../compartido/tiempo'
 import type { Evento, Inicio, Perfil } from '../../compartido/valores'
 import { guardar, useDatos } from '../datos/cola'
@@ -15,6 +16,7 @@ import { CamposHorario } from './Semana'
 /** Lo que se repite cada semana. El identificador es fijo para que, si vuelve atrás, lo cambie en vez de duplicarlo. */
 const FIJOS = { practicas: '00000000-0000-4000-8000-00000000b001', clase: '00000000-0000-4000-8000-00000000b002', simulacro: '00000000-0000-4000-8000-00000000b003', gimnasio: '00000000-0000-4000-8000-00000000b004' } as const
 type Fijo = keyof typeof FIJOS
+const CORRECCION = '00000000-0000-4000-8000-00000000b005'
 const NOMBRE: Record<Fijo, string> = { practicas: 'Prácticas', clase: 'Clase MIR', simulacro: 'Simulacro', gimnasio: 'Gimnasio' }
 interface Semanal { dias: number[]; de: number | null; a: number | null; viaje: number; nombre: string; desde: string; hasta: string; cada: number }
 
@@ -29,13 +31,15 @@ function leer(d: Inicio, k: Fijo, hoy: string): Semanal {
 }
 function escribir(d: Inicio, k: Fijo, v: Semanal): Cambio[] {
   const antes = d.eventos.find((x) => x.id === FIJOS[k])
-  if (!v.dias.length) return antes ? [borrar('eventos', antes)] : []
+  const corr = k === 'simulacro' ? d.eventos.find((x) => x.id === CORRECCION) : undefined
+  if (!v.dias.length) return [antes, corr].flatMap((x) => (x ? [borrar('eventos', x)] : []))
   const regla = reglaSemanal(v.dias, v.cada), de = v.de!
   const nuevo: Evento = nuevoEvento({
     titulo: v.nombre.trim() ? `${NOMBRE[k]}, ${v.nombre.trim()}` : NOMBRE[k], categoria: k, regla, hasta: v.hasta || null, viaje: v.viaje,
     minutos: ((v.a! - de + 1440) % 1440) || 1440, inicio: new Date(aInstante(primerDia(regla, v.desde) ?? v.desde, de)).toISOString(),
   })
-  return [poner('eventos', { ...nuevo, id: FIJOS[k], version: antes?.version ?? 0 })]
+  return [poner('eventos', { ...nuevo, id: FIJOS[k], version: antes?.version ?? 0 }),
+    ...(k === 'simulacro' ? [poner('eventos', { ...correccionDe(d, nuevo, 0), id: CORRECCION, version: corr?.version ?? 0 })] : [])]
 }
 const falta = (v: Semanal) => v.dias.length > 0 && (v.de === null || v.a === null || v.de === v.a)
 
@@ -95,7 +99,7 @@ function Pasos({ datos }: { datos: Inicio }) {
           </>}
           {paso === 3 && <><CamposHorario a={datos.ajustes} breve /><section className="tarjeta"><h2>Gimnasio</h2><Horas v={fijos.gimnasio} alCambiar={cambiar('gimnasio')} rotulos={['De', 'A']} /></section></>}
           {paso === 4 && <Apariencia a={datos.ajustes} />}
-          <p className="m-0 px-1.5">{['Nada de esto es obligatorio.', 'Con esto calculo tu tiempo libre. Podrás cambiarlo cuando quieras.', 'Si un día cambia el horario, lo mueves en la agenda y ya está.', 'Las comidas y el sueño no cuentan como tiempo libre.', 'Todo esto se puede cambiar después, en Más.'][paso]}</p>
+          <p className="m-0 px-1.5">{['Nada de esto es obligatorio.', 'Con esto calculo tu tiempo libre. Podrás cambiarlo cuando quieras.', 'Después de cada simulacro te reservo hora y media para corregirlo.', 'Las comidas y el sueño no cuentan como tiempo libre.', 'Todo esto se puede cambiar después, en Más.'][paso]}</p>
           {problema && <Problema>{problema}</Problema>}
         </div>
         <div className="mt-auto pt-2">

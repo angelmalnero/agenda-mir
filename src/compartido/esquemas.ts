@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { TABLAS, type Cambio } from './cambios'
-import { COLORES, ETAPAS, ICONOS, TAMANOS, TEMAS, type Ajustes, type Apunte, type Categoria, type Evento, type Pausa, type Perfil, type Plantilla, type Prioridad, type Sesion } from './valores'
+import {
+  AJUSTES_INICIALES, COLORES, ESTADOS_TEST, ETAPAS, ICONOS, MOTIVOS, PESOS, TAMANOS, TEMAS, type Ajustes, type Apunte, type Asignatura, type Categoria, type ErrorMir, type Evento, type Hito, type Nota,
+  type Pausa, type Perfil, type Plantilla, type Prioridad, type Rotacion, type Sesion, type Simulacro, type Tarea, type Test, type Vuelta,
+} from './valores'
 
 const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 
@@ -19,12 +22,13 @@ const ajustes = z.strictObject({
   margen: z.int().min(0).max(60),
   dias_libres: z.array(z.int().min(1).max(7)).max(7),
   ritmo: z.string().regex(/^(libre|[1-9]\d{0,2}-[1-9]\d{0,2})$/), sonido: z.boolean(), vibracion: z.boolean(), pantalla_encendida: z.boolean(),
+  intervalos: z.array(z.int().min(1).max(399)).min(1).max(8), examen_preguntas: z.int().min(1).max(500), examen_reserva: z.int().min(0).max(50), examen_minutos: z.int().min(1).max(720), fallos_restan: z.int().min(1).max(10),
 }) satisfies z.ZodType<Ajustes>
 
 const instante = z.iso.datetime({ offset: true })
 const perfil = z.strictObject({
   apodo: texto(40).nullable(), etapa: z.enum(ETAPAS), examen: dia.nullable(), tour_visto_en: instante.nullable(), bienvenida_en: instante.nullable(),
-  consejos: z.array(z.string().max(20)).max(20),
+  consejos: z.array(z.string().max(20)).max(20), vuelta: z.int().min(1).max(12), tfg_titulo: texto(200).nullable(), tfg_tutor: texto(100).nullable(),
 }) satisfies z.ZodType<Perfil>
 
 export const nuevaCuenta = z.strictObject({ email: z.email().max(254) })
@@ -62,6 +66,33 @@ const sesion = z.strictObject({
 }) satisfies z.ZodType<Sesion>
 const apunte = z.strictObject({ id, version, texto: texto(500), hecho: z.boolean(), fecha: dia }) satisfies z.ZodType<Apunte>
 
+// ------------------------------------------------------------------ MIR, prácticas y TFG
+const cuantas = (max: number) => z.int().min(0).max(max)
+const asignatura = z.strictObject({
+  id, version, nombre: texto(60), peso: z.enum(PESOS).nullable(), dificultad: esfuerzo.nullable(), orden: cuantas(9999), repaso: dia.nullable(), repasos: cuantas(50),
+  temas: z.array(z.strictObject({ nombre: texto(200), vistas: z.record(z.string().regex(/^([1-9]|1[0-2])$/), dia) })).max(200),
+}) satisfies z.ZodType<Asignatura>
+const vuelta = z.strictObject({ id, version, numero: z.int().min(1).max(12), desde: dia.nullable(), hasta: dia.nullable() })
+  .refine((v) => !v.desde || !v.hasta || v.hasta >= v.desde) satisfies z.ZodType<Vuelta>
+const test = z.strictObject({
+  id, version, evento_id: id.nullable(), sesion_id: id.nullable(), asignatura: texto(60).nullable(), hecho_en: instante, total: z.int().min(1).max(500),
+  aciertos: cuantas(500).nullable(), fallos: cuantas(500).nullable(), estado: z.enum(ESTADOS_TEST),
+}).refine((v) => (v.aciertos ?? 0) + (v.fallos ?? 0) <= v.total && (v.estado !== 'hecho' || (v.aciertos !== null && v.fallos !== null))) satisfies z.ZodType<Test>
+const puesto = z.int().min(1).max(1_000_000)
+const simulacro = z.strictObject({
+  id, version, evento_id: id.nullable(), titulo: texto(200), fecha: dia, preguntas: z.int().min(1).max(500), aciertos: cuantas(500).nullable(), fallos: cuantas(500).nullable(),
+  percentil: z.number().min(0).max(100).nullable(), puesto: puesto.nullable(), participantes: puesto.nullable(), por_asignatura: z.record(texto(60), cuantas(500)), cerrado: z.boolean(),
+}).refine((v) => (v.aciertos ?? 0) + (v.fallos ?? 0) <= v.preguntas && (!v.puesto || !v.participantes || v.puesto <= v.participantes)) satisfies z.ZodType<Simulacro>
+const errorMir = z.strictObject({
+  id, version, asignatura: texto(60).nullable(), concepto: texto(200), motivo: z.enum(MOTIVOS), nota: texto(1000).nullable(), veces: z.int().min(1).max(200),
+  simulacro_id: id.nullable(), test_id: id.nullable(), fecha: dia, repaso: dia.nullable(), repasos: cuantas(50),
+}) satisfies z.ZodType<ErrorMir>
+const rotacion = z.strictObject({ id, version, servicio: texto(100), lugar: texto(200).nullable(), tutor: texto(100).nullable(), horario: texto(100).nullable(), desde: dia, hasta: dia })
+  .refine((v) => v.hasta >= v.desde) satisfies z.ZodType<Rotacion>
+const hito = z.strictObject({ id, version, nombre: texto(100), fecha: dia.nullable(), confirmada: z.boolean(), hecho: z.boolean() }) satisfies z.ZodType<Hito>
+const tarea = z.strictObject({ id, version, texto: texto(200), hecha: z.boolean(), orden: cuantas(9999) }) satisfies z.ZodType<Tarea>
+const nota = z.strictObject({ id, version, texto: texto(5000), fecha: dia }) satisfies z.ZodType<Nota>
+
 const poner = z.literal('poner')
 const cambio = z.union([
   z.strictObject({ tabla: z.literal('eventos'), tipo: poner, datos: evento }),
@@ -71,6 +102,15 @@ const cambio = z.union([
   z.strictObject({ tabla: z.literal('pausas'), tipo: poner, datos: pausa }),
   z.strictObject({ tabla: z.literal('sesiones'), tipo: poner, datos: sesion }),
   z.strictObject({ tabla: z.literal('apuntes'), tipo: poner, datos: apunte }),
+  z.strictObject({ tabla: z.literal('asignaturas'), tipo: poner, datos: asignatura }),
+  z.strictObject({ tabla: z.literal('vueltas'), tipo: poner, datos: vuelta }),
+  z.strictObject({ tabla: z.literal('tests'), tipo: poner, datos: test }),
+  z.strictObject({ tabla: z.literal('simulacros'), tipo: poner, datos: simulacro }),
+  z.strictObject({ tabla: z.literal('errores'), tipo: poner, datos: errorMir }),
+  z.strictObject({ tabla: z.literal('rotaciones'), tipo: poner, datos: rotacion }),
+  z.strictObject({ tabla: z.literal('hitos'), tipo: poner, datos: hito }),
+  z.strictObject({ tabla: z.literal('tareas'), tipo: poner, datos: tarea }),
+  z.strictObject({ tabla: z.literal('notas'), tipo: poner, datos: nota }),
   z.strictObject({ tabla: z.literal('ajustes'), tipo: poner, datos: ajustes.partial() }),
   z.strictObject({ tabla: z.literal('perfiles'), tipo: poner, datos: perfil.partial() }),
   z.strictObject({ tabla: z.enum(TABLAS), tipo: z.literal('borrar'), id: z.string().max(40), version }),
@@ -78,12 +118,20 @@ const cambio = z.union([
 export const envio = z.strictObject({ id, cambios: z.array(cambio).min(1).max(200) })
 export const intervalo = z.strictObject({ desde: dia, hasta: dia }).refine((v) => v.hasta >= v.desde && Date.parse(v.hasta) - Date.parse(v.desde) <= 400 * 86_400_000)
 const lista = <T extends z.ZodType>(t: T, max: number) => z.array(t).max(max)
-/** El archivo con todos sus datos. Se comprueba igual que lo que llega de la app. */
+const { intervalos, examen_preguntas, examen_reserva, examen_minutos, fallos_restan } = ajustes.shape, INI = AJUSTES_INICIALES
+/** El archivo con todos sus datos. Se comprueba igual que lo que llega de la app. Lo que no existía en archivos antiguos queda con su valor inicial. */
 export const archivoDatos = z.strictObject({
   app: z.literal('agenda-mir'), formato: z.literal(1), creado: instante,
   datos: z.strictObject({
-    perfiles: perfil, ajustes, categorias: lista(categoria, 200), eventos: lista(evento, 20_000), prioridades: lista(prioridad, 20_000),
+    perfiles: perfil.extend({ vuelta: perfil.shape.vuelta.default(1), tfg_titulo: perfil.shape.tfg_titulo.default(null), tfg_tutor: perfil.shape.tfg_tutor.default(null) }),
+    ajustes: ajustes.extend({
+      intervalos: intervalos.default([...INI.intervalos]), examen_preguntas: examen_preguntas.default(INI.examen_preguntas), examen_reserva: examen_reserva.default(INI.examen_reserva),
+      examen_minutos: examen_minutos.default(INI.examen_minutos), fallos_restan: fallos_restan.default(INI.fallos_restan),
+    }),
+    categorias: lista(categoria, 200), eventos: lista(evento, 20_000), prioridades: lista(prioridad, 20_000),
     plantillas: lista(plantilla, 200), pausas: lista(pausa, 1000), sesiones: lista(sesion, 20_000), apuntes: lista(apunte, 20_000),
+    asignaturas: lista(asignatura, 200).default([]), vueltas: lista(vuelta, 50).default([]), tests: lista(test, 20_000).default([]), simulacros: lista(simulacro, 2000).default([]), errores: lista(errorMir, 20_000).default([]),
+    rotaciones: lista(rotacion, 200).default([]), hitos: lista(hito, 200).default([]), tareas: lista(tarea, 2000).default([]), notas: lista(nota, 5000).default([]),
   }),
 })
 export type ArchivoDatos = z.infer<typeof archivoDatos>

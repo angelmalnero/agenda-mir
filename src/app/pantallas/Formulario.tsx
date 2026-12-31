@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { buscarHuecos, encaja, ocurrencia, type Encaje } from '../../compartido/agenda'
 import { borrarEvento, editarEvento, nuevoEvento, poner, reglaSemanal, type Alcance, type Edicion } from '../../compartido/cambios'
+import { correccionDe } from '../../compartido/mir'
 import { interpretar } from '../../compartido/frase'
 import { picoSuelto } from '../../compartido/pulso'
 import { aInstante, diaRelativo, diaSemana, duracion, horaDe, hoyEn, local, mayuscula, sumarDias } from '../../compartido/tiempo'
@@ -10,6 +11,7 @@ import { guardar, useDatos } from '../datos/cola'
 import { PreguntarAlcance } from '../ui/Alcance'
 import { CampoDia, CampoHora, DiasSemana } from '../ui/Fecha'
 import { pantallaCompleta } from '../ui/foco'
+import { Interruptor } from '../ui/Mir'
 import { Pantalla } from '../ui/Pantalla'
 import { useAhora } from '../ui/useAhora'
 
@@ -55,6 +57,7 @@ function Formulario({ datos, evento, vez, base, fijados }: { datos: Inicio; even
   const [mano, ponerMano] = useState<Partial<Ficha>>(fijados)
   const [pregunta, preguntar] = useState<'cambiar' | 'borrar' | null>(null)
   const [mas, abrirMas] = useState(!!evento)
+  const [corregir, ponerCorregir] = useState(true)
   const cambiar = (v: Partial<Ficha>) => ponerMano((m) => ({ ...m, ...v }))
 
   const entendido = useMemo<Partial<Ficha>>(() => {
@@ -95,7 +98,10 @@ function Formulario({ datos, evento, vez, base, fijados }: { datos: Inicio; even
       titulo, categoria: cat.id, inicio: new Date(inicio!).toISOString(), minutos: f.minutos, regla: f.regla, hasta: f.regla ? f.hasta : null,
       lugar: limpio(f.lugar), con: limpio(f.con), viaje: f.viaje, notas: limpio(f.notas), esfuerzo: f.esfuerzo === cat.esfuerzo ? null : f.esfuerzo, movible: f.movible === cat.movible ? null : f.movible,
     }
-    if (!evento) guardar([poner('eventos', nuevoEvento({ ...v, categoria: cat.id, inicio: v.inicio!, minutos: f.minutos }))], `Guardado: ${dicho()}`)
+    if (!evento) {
+      const e = nuevoEvento({ ...v, categoria: cat.id, inicio: v.inicio!, minutos: f.minutos })
+      guardar([poner('eventos', e), ...(cat.id === 'simulacro' && corregir ? [poner('eventos', correccionDe(datos, e, ahora))] : [])], `Guardado: ${dicho()}`)
+    }
     else {
       // Cambiar cómo se repite afecta por fuerza a varias veces.
       if (evento.regla && !alcance) { preguntar('cambiar'); return }
@@ -139,6 +145,7 @@ function Formulario({ datos, evento, vez, base, fijados }: { datos: Inicio; even
                 <div id={`${ids}e`} className="mt-0.5 mb-1 text-sm text-texto-2">¿Cuánto te exige?</div>
                 <ElegirEsfuerzo id={`${ids}e`} valor={esfuerzo} alCambiar={(n) => cambiar({ esfuerzo: n })} />
               </div>
+              {cat.id === 'simulacro' && !evento && escrito && <Interruptor texto="Reservar la corrección" nota="Una hora y media, lo antes posible." puesto={corregir} alCambiar={ponerCorregir} />}
               {quedada && !mas && <Quedada f={f} cambiar={cambiar} />}
               {!mas && <button type="button" className="enlace justify-self-start" aria-expanded={false} onClick={() => abrirMas(true)}>Repetir, notas y más</button>}
             </div>

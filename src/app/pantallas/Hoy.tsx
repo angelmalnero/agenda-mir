@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { calcularDia, minutosDe, ocurrencias, type Dia, type Ocurrencia } from '../../compartido/agenda'
 import { borrar, poner } from '../../compartido/cambios'
 import { sesionActiva } from '../../compartido/concentracion'
+import { paraHoy, porApuntar, simulacroNuevo, testNuevo, type PorApuntar } from '../../compartido/mir'
 import { latidosDe } from '../../compartido/pulso'
 import { choques } from '../../compartido/reparto'
 import { aMinutos, dentroDe, diaRelativo, diaSemana, duracion, duracionCorta, esInvierno, fechaLarga, horaDe, hoyEn, local, lunesDe, minutosDelDia, nombreDia, sumarDias } from '../../compartido/tiempo'
@@ -80,6 +81,7 @@ function Dentro({ datos }: { datos: Inicio }) {
       {pisados.length > 0 && (
         <p className="aviso m-0" role="status"><b className="font-semibold">Hoy no cabe todo.</b> {pisados[0]![0].titulo} y {frase(pisados[0]![1].titulo)} se pisan. <Link to="/no-llego" className="font-semibold text-inherit underline underline-offset-4">Ver qué se puede mover</Link></p>
       )}
+      <Falta datos={datos} ahora={ahora} hoy={hoy} />
       {vacio ? <Vacio datos={datos} hoy={hoy} ahora={ahora} fonen={mostrar_fonen} /> : (
         <>
           <div className="flex items-center justify-between gap-2.5 px-1.5 tableta:hidden">
@@ -95,6 +97,27 @@ function Dentro({ datos }: { datos: Inicio }) {
       )}
     </Pantalla>
   )
+}
+
+/** Tests y simulacros sin apuntar, y repasos que tocan. Lo pregunta una vez; después queda en una línea. */
+function Falta({ datos, ahora, hoy }: { datos: Inicio; ahora: number; hoy: string }) {
+  const l = porApuntar(datos, ahora), nuevo = l.find((x) => !x.luego), resto = l.filter((x) => x !== nuevo)
+  const errores = paraHoy(datos.errores, hoy).length, repasos = paraHoy(datos.asignaturas, hoy)
+  const a = (x: PorApuntar) => { const v = x.evento ? `evento=${x.evento}&fecha=${x.fecha}` : `id=${x.id}`; return x.tipo === 'test' ? `/mir/test?${v}` : `/mir/simulacro/${x.id}?${v}` }
+  const luego = (x: PorApuntar, estado: 'pendiente' | 'descartado') => {
+    if (x.tipo === 'test') { const t = testNuevo(datos, { titulo: x.titulo, ...(x.evento ? { evento: x.evento, fecha: x.fecha } : {}), cuando: ahora }); guardar([poner('tests', { ...(datos.tests.find((y) => y.id === x.id) ?? t), estado })]) }
+    else guardar([poner('simulacros', simulacroNuevo(datos, { titulo: x.titulo, fecha: x.fecha, evento: x.evento ? { id: x.evento } : null }))])
+  }
+  if (!nuevo && !resto.length && !errores && !repasos.length) return null
+  return (<>
+    {nuevo && <section className="tarjeta flex flex-wrap items-center justify-between gap-x-4 gap-y-2" aria-label="Por apuntar"><span className="min-w-0"><b className="block text-[1.0625rem] font-semibold">{nuevo.tipo === 'test' ? '¿Qué tal el test?' : '¿Cómo ha ido el simulacro?'}</b><span className="text-texto-2">{nuevo.titulo}</span></span>
+      <span className="ml-auto flex items-center gap-4"><button className="enlace" onClick={() => luego(nuevo, 'pendiente')}>Ahora no</button><Link to={a(nuevo)} className="boton miel">Apuntarlo</Link></span></section>}
+    {(resto.length > 0 || errores > 0 || repasos.length > 0) && <div className="flex flex-wrap gap-x-5 px-1.5 text-[.9375rem] tableta:tarjeta tableta:py-2!">
+      {resto.map((x) => <span key={x.id} className="flex items-center"><Link to={a(x)} className="enlace">{x.titulo}, sin apuntar</Link>{x.tipo === 'test' && <button className="grid size-11 place-items-center border-0 bg-transparent" aria-label={`No apuntar ${x.titulo}`} onClick={() => luego(x, 'descartado')}><Cruz /></button>}</span>)}
+      {errores > 0 && <Link to="/mir/errores?repasar=1" className="enlace">Repasar {errores} {errores === 1 ? 'error' : 'errores'}</Link>}
+      {repasos.slice(0, 2).map((r) => <Link key={r.id} to={`/mir/asignatura/${r.id}`} className="enlace">Repaso de {r.nombre}</Link>)}
+    </div>}
+  </>)
 }
 
 function TiempoLibre({ dia }: { dia: Dia }) {

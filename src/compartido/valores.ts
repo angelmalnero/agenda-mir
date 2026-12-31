@@ -15,8 +15,12 @@ export interface Ajustes { tema: Tema; guardia_desde: string; guardia_hasta: str
   /** 1 es lunes y 7, domingo. */
   dias_libres: number[]
   /** "50-10", "25-5", "libre" o el suyo. */
-  ritmo: string; sonido: boolean; vibracion: boolean; pantalla_encendida: boolean }
-export interface Perfil { apodo: string | null; etapa: Etapa; examen: string | null; tour_visto_en: string | null; bienvenida_en: string | null; /** Consejos de Fonen que ya ha cerrado. */ consejos: string[] }
+  ritmo: string; sonido: boolean; vibracion: boolean; pantalla_encendida: boolean
+  /** Días hasta cada repaso: el primero, el segundo... */
+  intervalos: number[]
+  examen_preguntas: number; examen_reserva: number; examen_minutos: number; /** Cuántos fallos quitan un acierto. */ fallos_restan: number }
+export interface Perfil { apodo: string | null; etapa: Etapa; examen: string | null; tour_visto_en: string | null; bienvenida_en: string | null; /** Consejos de Fonen que ya ha cerrado. */ consejos: string[]
+  /** La vuelta al temario en la que está. */ vuelta: number; tfg_titulo: string | null; tfg_tutor: string | null }
 /** Todo lo que necesita la pantalla Hoy, en una sola petición. Los eventos son los del intervalo y las series vivas. */
 export interface Inicio extends Datos { desde: string; hasta: string }
 export interface Cuenta { id: string; email: string; rol: string; activa: boolean; temporal: boolean; ultima_entrada: string | null }
@@ -25,12 +29,13 @@ export interface ContrasenaTemporal { id: string; contrasena: string }
 export const AJUSTES_INICIALES: Ajustes = {
   tema: 'quirofano', guardia_desde: '21:30', guardia_hasta: '07:30', tamano_texto: 'normal', mostrar_fonen: true,
   dormir: '23:30', despertar: '07:30', margen: 0, dias_libres: [7], ritmo: '50-10', sonido: false, vibracion: true, pantalla_encendida: true,
+  intervalos: [1, 7, 21, 60], examen_preguntas: 200, examen_reserva: 10, examen_minutos: 270, fallos_restan: 3,
   comidas: [{ nombre: 'Comida', inicio: '14:30', minutos: 45 }, { nombre: 'Cena', inicio: '21:00', minutos: 30 }],
 }
 /** Los consejos de Fonen, uno por pantalla y una sola vez. */
 export const CONSEJOS = ['agenda', 'concentracion'] as const
 
-export const PERFIL_INICIAL: Perfil = { apodo: null, etapa: 'sexto', examen: null, tour_visto_en: null, bienvenida_en: null, consejos: [] }
+export const PERFIL_INICIAL: Perfil = { apodo: null, etapa: 'sexto', examen: null, tour_visto_en: null, bienvenida_en: null, consejos: [], vuelta: 1, tfg_titulo: null, tfg_tutor: null }
 
 // ------------------------------------------------------------------ agenda
 export const COLORES = ['menta', 'verde', 'miel', 'agua', 'lila', 'salmon', 'oro', 'cielo', 'malva', 'arena', 'gris'] as const
@@ -80,6 +85,25 @@ export interface Sesion extends Fila { evento_id: string | null; titulo: string;
 /** Lo que se le cruza mientras estudia, para luego. */
 export interface Apunte extends Fila { texto: string; hecho: boolean; fecha: string }
 
+// ------------------------------------------------------------------ MIR, prácticas y TFG
+export const PESOS = ['alta', 'media', 'baja'] as const
+export type Peso = (typeof PESOS)[number]
+/** `vistas` dice qué día vio el tema en cada vuelta: {"1": "2027-01-10"}. */
+export interface TemaEstudio { nombre: string; vistas: Record<string, string> }
+export interface Asignatura extends Fila { nombre: string; peso: Peso | null; dificultad: number | null; temas: TemaEstudio[]; orden: number; /** Próximo repaso. */ repaso: string | null; /** Los que lleva hechos. */ repasos: number }
+export interface Vuelta extends Fila { numero: number; desde: string | null; hasta: string | null }
+export const ESTADOS_TEST = ['pendiente', 'hecho', 'descartado'] as const
+export interface Test extends Fila { evento_id: string | null; sesion_id: string | null; asignatura: string | null; hecho_en: string; total: number; aciertos: number | null; fallos: number | null; estado: (typeof ESTADOS_TEST)[number] }
+/** El percentil, el puesto y los participantes los da la academia: aquí nunca se calculan. */
+export interface Simulacro extends Fila { evento_id: string | null; titulo: string; fecha: string; preguntas: number; aciertos: number | null; fallos: number | null; percentil: number | null; puesto: number | null; participantes: number | null; por_asignatura: Record<string, number>; cerrado: boolean }
+export const MOTIVOS = ['no-sabia', 'confundi', 'lei-mal', 'dude'] as const
+export type Motivo = (typeof MOTIVOS)[number]
+export interface ErrorMir extends Fila { asignatura: string | null; concepto: string; motivo: Motivo; nota: string | null; veces: number; simulacro_id: string | null; test_id: string | null; fecha: string; repaso: string | null; repasos: number }
+export interface Rotacion extends Fila { servicio: string; lugar: string | null; tutor: string | null; horario: string | null; desde: string; hasta: string }
+export interface Hito extends Fila { nombre: string; fecha: string | null; /** Falsa si la fecha es aproximada. */ confirmada: boolean; hecho: boolean }
+export interface Tarea extends Fila { texto: string; hecha: boolean; orden: number }
+export interface Nota extends Fila { texto: string; fecha: string }
+
 export interface Comida { nombre: string; inicio: string; minutos: number }
 
 const cat = (id: string, nombre: string, color: Color, icono: Icono, esfuerzo: number, movible: boolean, minutos: number, orden: number): Categoria =>
@@ -112,7 +136,18 @@ export interface Datos {
   pausas: Pausa[]
   sesiones: Sesion[]
   apuntes: Apunte[]
+  asignaturas: Asignatura[]
+  vueltas: Vuelta[]
+  tests: Test[]
+  simulacros: Simulacro[]
+  errores: ErrorMir[]
+  rotaciones: Rotacion[]
+  hitos: Hito[]
+  tareas: Tarea[]
+  notas: Nota[]
 }
+/** Las listas de MIR, prácticas y TFG, sin nada. */
+export const SIN_MIR = { asignaturas: [], vueltas: [], tests: [], simulacros: [], errores: [], rotaciones: [], hitos: [], tareas: [], notas: [] } satisfies Partial<Datos>
 
 /** Las de siempre en el MIR. Puede escribir otra. */
 export const ASIGNATURAS = ['Cardiología', 'Cirugía general', 'Dermatología', 'Digestivo', 'Endocrinología', 'Epidemiología y estadística', 'Ginecología y obstetricia', 'Hematología', 'Infecciosas', 'Inmunología', 'Medicina preventiva', 'Nefrología', 'Neumología', 'Neurología', 'Oftalmología', 'Oncología', 'Otorrinolaringología', 'Pediatría', 'Psiquiatría', 'Reumatología', 'Traumatología', 'Urología'] as const

@@ -8,7 +8,7 @@ export function Avisos() {
   const [abierto, abrir] = useState(false)
   return (
     <>
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 mx-auto grid max-w-md gap-2 tableta:bottom-6">
+      <div aria-live="polite" className="avisos pointer-events-none fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 mx-auto grid max-w-md gap-2 tableta:bottom-6">
         {choques.length > 0 && (
           <div className="aviso pointer-events-auto flex items-center justify-between gap-3 shadow-lg">
             <span>Algo cambió también en otro dispositivo.</span>

@@ -6,7 +6,6 @@ import { abrirCola, useDatos } from './datos/cola'
 import { useInicio } from './datos/consultas'
 import { useSesion } from './datos/sesion'
 import { Hoy } from './pantallas/Hoy'
-import { Pendiente } from './pantallas/Pendiente'
 import { Avisos } from './ui/Avisos'
 
 const Entrar = lazy(() => import('./pantallas/Acceso').then((m) => ({ default: m.Entrar })))
@@ -30,6 +29,17 @@ const Horario = lazy(() => semana().then((m) => ({ default: m.Horario })))
 const Categorias = lazy(() => semana().then((m) => ({ default: m.Categorias })))
 const Pausas = lazy(() => semana().then((m) => ({ default: m.Pausas })))
 const Plantillas = lazy(() => semana().then((m) => ({ default: m.Plantillas })))
+const mir = () => import('./pantallas/Mir'), simulacros = () => import('./pantallas/Simulacros'), test = () => import('./pantallas/Test')
+const Mir = lazy(() => mir().then((m) => ({ default: m.Mir })))
+const Asignaturas = lazy(() => mir().then((m) => ({ default: m.Asignaturas })))
+const VerAsignatura = lazy(() => mir().then((m) => ({ default: m.VerAsignatura })))
+const Vueltas = lazy(() => mir().then((m) => ({ default: m.Vueltas })))
+const ApuntarTest = lazy(() => test().then((m) => ({ default: m.ApuntarTest })))
+const Simulacros = lazy(() => simulacros().then((m) => ({ default: m.Simulacros })))
+const VerSimulacro = lazy(() => simulacros().then((m) => ({ default: m.VerSimulacro })))
+const Errores = lazy(() => import('./pantallas/Errores').then((m) => ({ default: m.Errores })))
+const Importar = lazy(() => import('./pantallas/Importar').then((m) => ({ default: m.Importar })))
+const Practicas = lazy(() => import('./pantallas/Practicas').then((m) => ({ default: m.Practicas })))
 const Mas = lazy(() => import('./pantallas/Mas').then((m) => ({ default: m.Mas })))
 const Seguridad = lazy(() => import('./pantallas/Seguridad').then((m) => ({ default: m.Seguridad })))
 const Privacidad = lazy(() => import('./pantallas/Privacidad').then((m) => ({ default: m.Privacidad })))
@@ -45,7 +55,7 @@ function Agenda({ permisos }: { permisos: Permisos }) {
   useEffect(() => abrirCola(permisos.id), [permisos.id])
   useInicio(permisos.id)
   useAspecto()
-  useEffect(() => { const t = setTimeout(() => { void agenda(); void formulario(); void noLlego(); void concentracion() }, 1200); return () => clearTimeout(t) }, [])
+  useEffect(() => { const t = setTimeout(() => { void agenda(); void formulario(); void noLlego(); void concentracion(); void mir(); void test() }, 1200); return () => clearTimeout(t) }, [])
   return (<>
     <Routes>
       <Route path="/" element={<Portada />} />
@@ -62,8 +72,16 @@ function Agenda({ permisos }: { permisos: Permisos }) {
       <Route path="/categorias" element={<Categorias />} />
       <Route path="/pausas" element={<Pausas />} />
       <Route path="/plantillas" element={<Plantillas />} />
-      <Route path="/mir" element={<Pendiente nombre="MIR" texto="Aquí irán tus vueltas, tests y simulacros." />} />
-      <Route path="/practicas" element={<Pendiente nombre="Prácticas y TFG" texto="Aquí irán tus rotaciones y los hitos del TFG." />} />
+      <Route path="/mir" element={<Mir />} />
+      <Route path="/mir/asignaturas" element={<Asignaturas />} />
+      <Route path="/mir/asignatura/:id" element={<VerAsignatura />} />
+      <Route path="/mir/vueltas" element={<Vueltas />} />
+      <Route path="/mir/test" element={<ApuntarTest />} />
+      <Route path="/mir/simulacros" element={<Simulacros />} />
+      <Route path="/mir/simulacro/:id" element={<VerSimulacro />} />
+      <Route path="/mir/errores" element={<Errores />} />
+      <Route path="/mir/importar" element={<Importar />} />
+      <Route path="/practicas" element={<Practicas />} />
       <Route path="/mas" element={<Mas />} />
       <Route path="/seguridad" element={<Seguridad />} />
       <Route path="/privacidad" element={<Privacidad />} />

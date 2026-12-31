@@ -1,16 +1,18 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { fechasDe } from '../../compartido/agenda'
 import { poner } from '../../compartido/cambios'
 import { acabar, asignaturaDe, cambiarRitmo, descansar, empezar, estadoDe, leerRitmo, minutosDeSesion, nombreRitmo, otroBloque, pausar, resumenEstudio, seguir, sesionActiva, type Fase } from '../../compartido/concentracion'
 import { partirVuelta } from '../../compartido/pulso'
 import { duracion, hoyEn, lunesDe, sumarDias } from '../../compartido/tiempo'
-import { ASIGNATURAS, type Ajustes, type Inicio, type Sesion } from '../../compartido/valores'
+import { type Ajustes, type Inicio, type Sesion } from '../../compartido/valores'
 import { guardar, useDatos } from '../datos/cola'
 import { Consejo } from '../ui/Consejo'
 import { Dialogo } from '../ui/Dialogo'
 import { pantallaCompleta, prepararSonido, salirDeCompleta, useAviso, useCompleta, usePantallaEncendida, useSegundo } from '../ui/foco'
 import { Fonen, type EstadoFonen } from '../ui/Fonen'
 import { Abajo } from '../ui/iconos'
+import { ElegirAsignatura } from '../ui/Mir'
 import { BarrasSemana } from './Estudio'
 
 const DE_SERIE = ['50-10', '25-5', 'libre']
@@ -51,7 +53,8 @@ function Dentro({ datos }: { datos: Inicio }) {
   function terminar() {
     const t = Date.now(), s = acabar(activa!, t), m = Math.floor(minutosDeSesion(s, t))
     poner_(s, m ? `${duracion(m)} más de estudio` : 'Sesión terminada')
-    irse()
+    // Si era un test, lo siguiente es apuntarlo.
+    if (s.categoria === 'test') { const e = datos.eventos.find((x) => x.id === s.evento_id), f = e && fechasDe(e, hoyEn(Date.parse(s.empezada)), hoyEn(Date.parse(s.empezada)))[0]; void ir(`/mir/test?sesion=${s.id}${f ? `&evento=${e.id}&fecha=${f}` : ''}`, { replace: true }) } else irse()
   }
   function ponerRitmo(r: string) {
     cambiarAjuste({ ritmo: r })
@@ -134,7 +137,7 @@ function Dentro({ datos }: { datos: Inicio }) {
         </div>
       </div>
 
-      {abierto === 'asignatura' && <ElegirAsignatura valor={asignatura} alCerrar={() => abrir(null)} alElegir={(a) => { abrir(null); if (activa) poner_({ ...activa, asignatura: a }); else elegir(a) }} />}
+      {abierto === 'asignatura' && <ElegirAsignatura valor={asignatura} lista={datos.asignaturas} alCerrar={() => abrir(null)} alElegir={(a) => { abrir(null); if (activa) poner_({ ...activa, asignatura: a }); else elegir(a) }} />}
       {abierto === 'ritmo' && <RitmoYAvisos ajustes={datos.ajustes} alRitmo={ponerRitmo} alCambiar={cambiarAjuste} alCerrar={() => abrir(null)} />}
       {abierto === 'salir' && activa && (
         <Dialogo titulo="¿Has terminado?" alCerrar={() => abrir(null)}>
@@ -177,22 +180,6 @@ function Cruzado({ datos, hoy }: { datos: Inicio; hoy: string }) {
         <ul className="m-0 mt-3 hidden list-none p-0 text-texto-2 pc:block">{luego.slice(-3).map((a) => <li key={a.id} className="truncate py-1">{a.texto}</li>)}</ul>
       </>)}
     </form>
-  )
-}
-
-function ElegirAsignatura({ valor, alElegir, alCerrar }: { valor: string | null; alElegir: (a: string | null) => void; alCerrar: () => void }) {
-  const [otra, escribir] = useState(valor && !(ASIGNATURAS as readonly string[]).includes(valor) ? valor : '')
-  return (
-    <Dialogo titulo="¿De qué asignatura?" alCerrar={alCerrar}>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {ASIGNATURAS.map((a) => <button key={a} aria-pressed={a === valor} onClick={() => alElegir(a)} className="boton plano min-h-11! px-3! aria-pressed:bg-(--elegido) aria-pressed:text-white">{a}</button>)}
-        <button aria-pressed={valor === null} onClick={() => alElegir(null)} className="boton plano min-h-11! px-3! aria-pressed:bg-(--elegido) aria-pressed:text-white">Ninguna</button>
-      </div>
-      <form className="mt-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (otra.trim()) alElegir(otra.trim()) }}>
-        <label className="min-w-0 flex-1 text-sm text-texto-2">Otra<input className="campo mt-1 min-h-11.5! text-base text-texto" maxLength={60} value={otra} onChange={(e) => escribir(e.target.value)} /></label>
-        <button className="boton miel min-h-11.5!">Poner</button>
-      </form>
-    </Dialogo>
   )
 }
 

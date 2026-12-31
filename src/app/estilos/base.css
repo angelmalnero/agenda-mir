@@ -124,6 +124,9 @@
   .fila:first-child { border-top: 0; }
   .casilla { width: 1.625rem; height: 1.625rem; flex: none; }
 
+  .tecla { min-height: 3.625rem; border: 0; border-radius: 1.125rem; background: var(--tarjeta); box-shadow: 0 3px 0 var(--tarjeta-canto); font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; transition: transform .1s, box-shadow .1s; }
+  .tecla:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tarjeta-canto); }
+
   .luz { filter: drop-shadow(0 0 5px rgb(190 255 240 / .65)); }
   .late { animation: late 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
   .ladea { animation: ladea 4s ease-in-out infinite; transform-origin: 50% 95%; }
@@ -224,3 +227,9 @@
 .archivo { position: relative; }
 .archivo input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .archivo:focus-within { outline: 3px solid var(--foco, currentColor); outline-offset: 3px; }
+
+/* Fuera de las capas, para que ganen a las utilidades. */
+/* En los pasos con el botón principal abajo, el aviso sube para no taparlo. */
+:root:has(.enfocada) .avisos { bottom: calc(7rem + env(safe-area-inset-bottom)); }
+/* Con la letra enorme, la tabla necesita todo el ancho. */
+html[data-texto='enorme'] .dos-columnas { grid-template-columns: minmax(0, 1fr); }

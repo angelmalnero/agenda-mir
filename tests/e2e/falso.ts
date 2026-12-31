@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { aplicar, esSuelto, type Cambio, type FilaDe } from '../../src/compartido/cambios'
-import { AJUSTES_INICIALES, CATEGORIAS_INICIALES, CONSEJOS, PERFIL_INICIAL, type Ajustes, type Cuenta, type Datos, type Inicio } from '../../src/compartido/valores'
+import { AJUSTES_INICIALES, CATEGORIAS_INICIALES, CONSEJOS, PERFIL_INICIAL, SIN_MIR, type Ajustes, type Cuenta, type Datos, type Inicio } from '../../src/compartido/valores'
 
 // Supabase Auth y la API de mentira, para probar la interfaz sin servidor. Los permisos de verdad se prueban aparte.
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -22,7 +22,7 @@ export async function montar(p: Page, o: { dentro?: ReturnType<typeof sesion>; a
   p.on('pageerror', (e) => problemas.push(e.message))
   if (!o.relojReal) await p.clock.install({ time: new Date(o.hora ?? '2027-01-13T15:20:00Z') })
   const estado = { problemas, copia: null as string | null, contrasena: '', cambios: 0, /** Código con el que falla guardar. */ fallar: 0, hechos: new Set<string>(),
-    datos: { categorias: [...CATEGORIAS_INICIALES], eventos: [], prioridades: [], plantillas: [], pausas: [], sesiones: [], apuntes: [], perfil: { ...PERFIL_INICIAL, apodo: 'Clara', tour_visto_en: VISTO, bienvenida_en: VISTO, consejos: [...CONSEJOS] }, ...o.datos, ajustes: { ...AJUSTES_INICIALES, ...o.ajustes } } as Datos, cuentas: [
+    datos: { categorias: [...CATEGORIAS_INICIALES], eventos: [], prioridades: [], plantillas: [], pausas: [], sesiones: [], apuntes: [], ...SIN_MIR, perfil: { ...PERFIL_INICIAL, apodo: 'Clara', tour_visto_en: VISTO, bienvenida_en: VISTO, consejos: [...CONSEJOS] }, ...o.datos, ajustes: { ...AJUSTES_INICIALES, ...o.ajustes } } as Datos, cuentas: [
     { id: ID, email: 'admin@demo.test', rol: 'admin', activa: true, temporal: false, ultima_entrada: null },
     { id: '00000000-0000-4000-8000-000000000002', email: 'clara@demo.test', rol: 'usuaria', activa: true, temporal: false, ultima_entrada: '2027-01-13T06:30:00Z' },
   ] as Cuenta[] }
@@ -82,7 +82,7 @@ export async function montar(p: Page, o: { dentro?: ReturnType<typeof sesion>; a
       const { perfil, ...d } = estado.datos
       if (m === 'GET') return r.fulfill({ json: { app: 'agenda-mir', formato: 1, creado: '2027-01-13T15:20:00Z', datos: { ...d, perfiles: perfil } } })
       if (estado.fallar) return r.fulfill({ status: estado.fallar, json: { error: 'no_valido' } })
-      const { perfiles, ...n } = m === 'PUT' ? (r.request().postDataJSON() as { datos: Omit<Datos, 'perfil'> & { perfiles: Datos['perfil'] } }).datos : { perfiles: PERFIL_INICIAL, ajustes: AJUSTES_INICIALES, categorias: [...CATEGORIAS_INICIALES], eventos: [], prioridades: [], plantillas: [], pausas: [], sesiones: [], apuntes: [] }
+      const { perfiles, ...n } = m === 'PUT' ? (r.request().postDataJSON() as { datos: Omit<Datos, 'perfil'> & { perfiles: Datos['perfil'] } }).datos : { perfiles: PERFIL_INICIAL, ajustes: AJUSTES_INICIALES, categorias: [...CATEGORIAS_INICIALES], eventos: [], prioridades: [], plantillas: [], pausas: [], sesiones: [], apuntes: [], ...SIN_MIR }
       estado.datos = { ...n, perfil: perfiles }
       return r.fulfill({ status: 204 })
     }
