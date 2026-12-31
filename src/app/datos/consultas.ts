@@ -4,7 +4,7 @@ import { clear, createStore, del, get, set } from 'idb-keyval'
 import { hoyEn, sumarDias } from '../../compartido/tiempo'
 import type { Evento, Inicio } from '../../compartido/valores'
 import { api, ErrorApi } from './api'
-import { enviar, olvidar, sinEnvios } from './cola'
+import { borrarAlInstante, enviar, olvidar, sinEnvios } from './cola'
 
 const DIA = 86_400_000
 export const cliente = new QueryClient({
@@ -22,6 +22,7 @@ export const CADUCA = 30 * DIA
 
 export async function borrarDatosLocales() {
   olvidar()
+  borrarAlInstante()
   cliente.clear()
   await clear(almacen)
 }

@@ -24,8 +24,22 @@ const avisar = () => canal?.postMessage(0)
 canal?.addEventListener('message', () => { if (duena) void leerDisco().then(() => cliente.invalidateQueries()) })
 
 const prefijo = () => `envio:${duena}:`
+
+// Escribir en IndexedDB tarda un momento, y si se cierra la app justo entonces el cambio se pierde.
+// localStorage guarda al instante, así que cada envío pasa antes por ahí.
+const alInstante = {
+  poner(e: Envio) { try { localStorage.setItem(e.clave, JSON.stringify(e)) } catch { /* Sin sitio: queda IndexedDB. */ } },
+  quitar: (clave: string) => localStorage.removeItem(clave),
+  leer: () => Object.keys(localStorage).filter((k) => k.startsWith(prefijo())).flatMap((k): [string, Envio][] => { try { return [[k, JSON.parse(localStorage.getItem(k)!) as Envio]] } catch { return [] } }),
+}
+/** Al cerrar la sesión, para que no quede nada suyo en el dispositivo. */
+export const borrarAlInstante = () => Object.keys(localStorage).filter((k) => k.startsWith('envio:')).forEach(alInstante.quitar)
+const quitarEnvio = (clave: string) => { alInstante.quitar(clave); return del(clave, almacen).catch(() => {}) }
+
 async function leerDisco() {
-  const todos = (await entries<string, Envio>(almacen)).filter(([k]) => String(k).startsWith(prefijo())).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => v)
+  const rapidos = alInstante.leer()
+  const enDisco = (await entries<string, Envio>(almacen).catch(() => [])).filter(([k]) => String(k).startsWith(prefijo()))
+  const todos = [...new Map([...rapidos, ...enDisco])].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => v)
   poner({ cargada: true, pendientes: todos.filter((e) => !e.choque), choques: todos.filter((e) => e.choque) })
 }
 /** Recupera lo que quedó sin subir la última vez. */
@@ -68,8 +82,10 @@ function encolar(cambios: Cambio[], texto: string | null) {
   ultimo = Math.max(Date.now(), ultimo + 1)
   const id = crypto.randomUUID()
   const e: Envio = { id, clave: `${prefijo()}${ultimo}:${id}`, cambios, texto }
+  alInstante.poner(e)
   poner({ pendientes: [...estado.pendientes, e] })
-  void set(e.clave, e, almacen).catch(() => {}).then(enviar)
+  // La copia rápida se quita cuando ya está en IndexedDB; si falla, se queda.
+  void set(e.clave, e, almacen).then(() => alInstante.quitar(e.clave), () => {}).then(enviar)
 }
 
 let espera: ReturnType<typeof setTimeout> | undefined
@@ -110,7 +126,7 @@ async function subir() {
         confirmar(quien, r, e.cambios)
         poner({ pendientes: quitar(), atascada: false })
         // Se borra cuando lo confirmado ya está en la caché del dispositivo. Si se recarga antes, repetirlo no hace nada.
-        setTimeout(() => void del(e.clave, almacen).catch(() => {}), 3000)
+        setTimeout(() => void quitarEnvio(e.clave), 3000)
       } catch (x) {
         if (duena !== quien) return
         const error = x instanceof ErrorApi ? x : new ErrorApi(0, 'fallo')
@@ -121,8 +137,10 @@ async function subir() {
           await set(e.clave, apartado, almacen)
           poner({ pendientes: quitar(), choques: [...estado.choques, apartado] })
         } else if ([400, 413, 422].includes(error.estado)) {
-          await del(e.clave, almacen)
+          await quitarEnvio(e.clave)
           poner({ pendientes: quitar() })
+          // Lo guardado aquí puede haberse quedado atrás: que lo que se vea sea lo que hay en el servidor.
+          void cliente.invalidateQueries({ queryKey: claveInicio(quien) })
           anotar({ texto: 'Ese cambio no se ha podido guardar. Lo he dejado como estaba.', deshacer: null, problema: true })
         } else {
           // Sin red o servidor con problemas: sigue guardado aquí y se vuelve a intentar.
@@ -159,7 +177,7 @@ export function resolver(conLoMio: boolean) {
   const v = vista()
   const { choques } = estado
   poner({ choques: [] })
-  void Promise.all(choques.map((e) => del(e.clave, almacen)))
+  void Promise.all(choques.map((e) => quitarEnvio(e.clave)))
   if (conLoMio && v) {
     const c = rebasar(v, choques.flatMap((e) => e.cambios))
     if (c.length) encolar(c, null)

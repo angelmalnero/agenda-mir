@@ -96,7 +96,8 @@ export function Mas() {
   return (
     <Pantalla nombre="Más" titulo="A tu gusto" subtitulo="Cambia lo que quieras, se guarda solo">
       <div className="grid items-start gap-3 tableta:grid-cols-2 tableta:gap-6">
-        <Apariencia a={a} />
+        {/* Hasta tener sus datos no se enseña: se verían ajustes que no son los suyos y no se podrían cambiar. */}
+        {datos && <Apariencia a={a} />}
         <SobreTi datos={datos} />
         <section className="tarjeta" aria-labelledby="t-semana">
           <h2 id="t-semana">Tu semana</h2>
