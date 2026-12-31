@@ -113,12 +113,15 @@ let enMarcha: Promise<void> | null = null
 const subidos = new Set<string>()
 const olvidarSubido = (clave: string) => { subidos.delete(clave); return quitarEnvio(clave) }
 let reintento: ReturnType<typeof setTimeout> | undefined
+/** Ha vuelto la red durante un intento: si falla, se repite sin esperar. */
+let insistir = false
 export function enviar(): Promise<void> {
   return (enMarcha ??= subir().finally(() => { enMarcha = null; if (estado.pendientes.length && !estado.atascada && duena) void enviar() }))
 }
 async function subir() {
   if (!estado.pendientes.length) return
   clearTimeout(reintento)
+  insistir = false
   await sinEnvios(async () => {
     while (duena && estado.pendientes[0]) {
       const quien = duena, e = estado.pendientes[0]
@@ -148,6 +151,7 @@ async function subir() {
           anotar({ texto: 'Ese cambio no se ha podido guardar. Lo he dejado como estaba.', deshacer: null, problema: true })
         } else {
           // Sin red o servidor con problemas: sigue guardado aquí y se vuelve a intentar.
+          if (insistir) { insistir = false; continue }
           poner({ atascada: true })
           reintento = setTimeout(() => { poner({ atascada: false }); void enviar() }, 30_000)
           return
@@ -161,7 +165,7 @@ function confirmar(id: string, r: Respuesta, cambios: Cambio[]) {
   cliente.setQueryData<Inicio>(claveInicio(id), (d) => d && aplicar(ponerFilas(d, r.filas), cambios.filter(esSuelto)))
   cliente.setQueriesData<Evento[]>({ queryKey: ['eventos', id] }, (d) => d && ponerFilas({ eventos: d }, r.filas, false).eventos)
 }
-const otraVez = () => { if (estado.atascada) poner({ atascada: false }); void enviar() }
+const otraVez = () => { insistir = !!enMarcha; if (estado.atascada) poner({ atascada: false }); void enviar() }
 addEventListener('online', otraVez)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') otraVez() })
 

@@ -206,6 +206,20 @@ test('sin red se guarda aquí y se sube después, también tras recargar', async
   await expect.poll(() => subido).toBe(1)
 })
 
+test('si la red vuelve mientras un intento está fallando, lo repite enseguida', async ({ page }) => {
+  const e = await abrir(page, '/', { relojReal: true })
+  let intentos = 0
+  await page.route('**/api/cambios', async (r) => {
+    if (intentos++) return r.fallback()
+    await page.evaluate(() => dispatchEvent(new Event('online')))
+    return r.abort()
+  })
+  await page.getByLabel('Añadir algo importante').fill('Llamar al tutor')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => e.datos.prioridades.length).toBe(4)
+  expect(intentos).toBe(2)
+})
+
 test('cambiado en dos dispositivos: avisa y deja elegir', async ({ page }) => {
   const e = await abrir(page, '/evento/' + '00000000-0000-4000-8000-0000000000ff' + '/2027-01-13')
   await expect(page).toHaveURL(/agenda/) // Un evento que no existe lleva a la agenda.
