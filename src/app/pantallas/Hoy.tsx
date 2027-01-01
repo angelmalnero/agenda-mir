@@ -112,7 +112,8 @@ function Dentro({ datos }: { datos: Inicio }) {
         </>
       )}
       <Link to="/?editar=1" className="enlace self-center tableta:hidden">Editar panel</Link>
-      {(llegado || traido) && <Sobre {...(llegado ? { mensaje: llegado } : {})} fonen={mostrar_fonen} pedido={traido} alCerrar={() => traer(false)} />}
+      {/* Siempre montado: al abrirlo deja de estar pendiente, pero tiene que poder leerse con calma. */}
+      <Sobre {...(llegado ? { mensaje: llegado } : {})} fonen={mostrar_fonen} pedido={traido} alCerrar={() => traer(false)} />
     </Pantalla>
   )
 }

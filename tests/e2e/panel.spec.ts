@@ -168,6 +168,16 @@ test('un mensaje que llega se abre o se deja para luego', async ({ page }) => {
   await foto(page, 'mensajes-guardados')
   expect(e.problemas).toEqual([])
 })
+test('abierto nada más llegar, se queda hasta que lo guarda', async ({ page }) => {
+  const e = await abrir(page, '/', {}, (x) => { x.mensajes = [M] })
+  await page.getByRole('button', { name: 'Abrir' }).click()
+  await expect.poll(() => e.mensajes[0]!.abierto_en).not.toBeNull()
+  await page.waitForTimeout(700)
+  await expect(page.getByText(M.texto)).toBeVisible()
+  await page.getByRole('button', { name: 'Guardarla' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(e.problemas).toEqual([])
+})
 test('mientras estudia no llega nada, y sin mensajes no hay rastro', async ({ page }) => {
   const empezada = '2027-01-13T15:00:00Z', sesiones: Datos['sesiones'] = [{ id: '00000000-0000-4000-8000-0000000000aa', version: 1, evento_id: null, titulo: 'Cardiología', asignatura: null, categoria: 'estudio', empezada, tramos: [{ tipo: 'foco', bloque: 1, inicio: empezada, fin: null, minutos: null }], acabada: false, correccion: null }]
   const e = await abrir(page, '/', {}, (x) => { x.mensajes = [M]; x.datos = { ...x.datos, sesiones } })
