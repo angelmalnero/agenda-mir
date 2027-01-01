@@ -15,7 +15,7 @@ import { Abajo, Derecha, Izquierda } from '../ui/iconos'
 import { Pantalla } from '../ui/Pantalla'
 import { Rejilla } from '../ui/Rejilla'
 import { useAhora } from '../ui/useAhora'
-import { enlaceA } from './Hoy'
+import { enlaceA } from '../ui/Widgets'
 
 type Vista = 'dia' | 'semana' | 'mes'
 const VISTAS: [Vista, string][] = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']]

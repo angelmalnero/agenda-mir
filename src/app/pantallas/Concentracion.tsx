@@ -13,7 +13,7 @@ import { pantallaCompleta, prepararSonido, salirDeCompleta, useAviso, useComplet
 import { Fonen, type EstadoFonen } from '../ui/Fonen'
 import { Abajo } from '../ui/iconos'
 import { ElegirAsignatura } from '../ui/Mir'
-import { BarrasSemana } from './Estudio'
+import { BarrasSemana } from '../ui/BarrasSemana'
 
 const DE_SERIE = ['50-10', '25-5', 'libre']
 const reloj = (ms: number) => {

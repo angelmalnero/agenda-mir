@@ -58,7 +58,7 @@ test('administración ve la última copia y si llevan días sin salir', async ({
   await expect(page.getByText('todavía ninguna')).toBeVisible()
   e.copia = '2027-01-13T03:18:00Z'
   await page.reload()
-  await expect(page.getByText('13 de enero a las 4:18')).toBeVisible()
+  await expect(page.getByText('hoy, 4:18')).toBeVisible()
   await expect(page.getByText(/más de dos días/)).toBeHidden()
   e.copia = '2027-01-10T03:18:00Z'
   await page.reload()

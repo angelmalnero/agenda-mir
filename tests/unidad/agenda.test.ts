@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { buscarHuecos, calcularDia, encaja, fechasDe, minutosDe, ocurrencias, restar } from '../../src/compartido/agenda'
 import { nuevoEvento } from '../../src/compartido/cambios'
 import { aInstante, horaDe, local, sumarReloj } from '../../src/compartido/tiempo'
-import { AJUSTES_INICIALES, CATEGORIAS_INICIALES, PERFIL_INICIAL, type Datos, type Evento, SIN_MIR } from '../../src/compartido/valores'
+import { AJUSTES_INICIALES, CATEGORIAS_INICIALES, PERFIL_INICIAL, type Datos, type Evento, SIN_MIR, SIN_VIDA } from '../../src/compartido/valores'
 
 export const ev = (titulo: string, categoria: string, fecha: string, hora: string, minutos: number, v: Partial<Evento> = {}): Evento =>
   nuevoEvento({ titulo, categoria, minutos, inicio: new Date(aInstante(fecha, +hora.split(':')[0]! * 60 + +hora.split(':')[1]!)).toISOString(), ...v })
-export const datos = (eventos: Evento[], v: Partial<Datos> = {}): Datos => ({ ajustes: AJUSTES_INICIALES, categorias: [...CATEGORIAS_INICIALES], eventos, prioridades: [], ...SIN_MIR, plantillas: [], pausas: [], sesiones: [], apuntes: [], perfil: PERFIL_INICIAL, ...v })
+export const datos = (eventos: Evento[], v: Partial<Datos> = {}): Datos => ({ ajustes: AJUSTES_INICIALES, categorias: [...CATEGORIAS_INICIALES], eventos, prioridades: [], ...SIN_MIR, ...SIN_VIDA, plantillas: [], pausas: [], sesiones: [], apuntes: [], perfil: PERFIL_INICIAL, ...v })
 const sinComer = { ajustes: { ...AJUSTES_INICIALES, comidas: [] } }
 const X = '2027-01-13'
 /** El miércoles de la maqueta aprobada. */

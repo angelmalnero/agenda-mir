@@ -1,11 +1,12 @@
 import { aInstante, aMinutos, diaSemana, diasEntre, hoyEn, sumarDias, ZONA } from './tiempo'
 import { fechasDe, horaDeInicio, type Ocurrencia } from './agenda'
-import type { Ajustes, Apunte, Asignatura, Bloque, Categoria, Datos, ErrorMir, Evento, Hito, Nota, Pausa, Perfil, Plantilla, Prioridad, Rotacion, Sesion, Simulacro, Tarea, Test, Vuelta } from './valores'
+import type { Ajustes, Animo, Apunte, Asignatura, Bloque, Categoria, Datos, ErrorMir, Evento, Habito, Hecho, Hito, Nota, Pausa, Pendiente, Perfil, Plantilla, Prioridad, Rotacion, Sesion, Simulacro, Tarea, Test, Vuelta } from './valores'
 
 export interface Tablas { categorias: Categoria; eventos: Evento; prioridades: Prioridad; plantillas: Plantilla; pausas: Pausa; sesiones: Sesion; apuntes: Apunte
-  asignaturas: Asignatura; vueltas: Vuelta; tests: Test; simulacros: Simulacro; errores: ErrorMir; rotaciones: Rotacion; hitos: Hito; tareas: Tarea; notas: Nota }
+  asignaturas: Asignatura; vueltas: Vuelta; tests: Test; simulacros: Simulacro; errores: ErrorMir; rotaciones: Rotacion; hitos: Hito; tareas: Tarea; notas: Nota
+  pendientes: Pendiente; habitos: Habito; animos: Animo; hechos: Hecho }
 export type Tabla = keyof Tablas
-export const TABLAS = ['categorias', 'eventos', 'prioridades', 'plantillas', 'pausas', 'sesiones', 'apuntes', 'asignaturas', 'vueltas', 'tests', 'simulacros', 'errores', 'rotaciones', 'hitos', 'tareas', 'notas'] as const satisfies readonly Tabla[]
+export const TABLAS = ['categorias', 'eventos', 'prioridades', 'plantillas', 'pausas', 'sesiones', 'apuntes', 'asignaturas', 'vueltas', 'tests', 'simulacros', 'errores', 'rotaciones', 'hitos', 'tareas', 'notas', 'pendientes', 'habitos', 'animos', 'hechos'] as const satisfies readonly Tabla[]
 
 /** `version` es la que tenía la fila al cambiarla: 0 si es nueva. Se guarda la fila entera. */
 export type Cambio =

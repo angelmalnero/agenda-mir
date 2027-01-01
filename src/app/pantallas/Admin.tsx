@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { horaDe, hoyEn } from '../../compartido/tiempo'
 import type { ContrasenaTemporal, Cuenta } from '../../compartido/valores'
 import { api, mensajeDe } from '../datos/api'
 import { auth } from '../datos/auth'
 import { usePermisos } from '../datos/sesion'
 import { Campo, Problema } from '../ui/Campo'
 import { Dialogo } from '../ui/Dialogo'
+import { Mensajes } from './Mensajes'
 import { CambiarContrasena } from './Seguridad'
 
 const cuando = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
+const diaHora = (t: string) => { const f = hoyEn(Date.parse(t)), hoy = hoyEn(new Date()); return f === hoy ? `hoy, ${horaDe(Date.parse(t))}` : cuando.format(new Date(t)) }
 const situacion = (c: Cuenta) => !c.activa ? 'desactivada' : c.temporal ? 'con contraseña temporal' : c.ultima_entrada ? `última entrada, ${cuando.format(new Date(c.ultima_entrada))}` : 'sin estrenar'
 
 const vieja = (ultima: string) => Date.now() - Date.parse(ultima) > 48 * 3_600_000
@@ -29,6 +32,7 @@ export function Admin() {
   const copia = useQuery({ queryKey: ['copia', yo], queryFn: () => api<{ ultima: string | null }>('/admin/copia'), meta: { noGuardar: true } })
   const [accion, setAccion] = useState<Accion | null>(null)
   const [temporal, setTemporal] = useState<string | null>(null)
+  const [gestionar, setGestionar] = useState(false)
   const refrescar = () => qc.invalidateQueries({ queryKey: clave })
 
   const crear = useMutation({
@@ -44,7 +48,19 @@ export function Admin() {
     const f = e.currentTarget
     crear.mutate(String(new FormData(f).get('email')).trim(), { onSuccess: () => f.reset() })
   }
-  const lista = cuentas.data ?? []
+  const lista = cuentas.data ?? [], activas = lista.filter((c) => c.activa).length
+  const estado = (
+    <section className="tarjeta">
+      <h2>Estado</h2>
+      <dl className="m-0 mt-2.5">
+        {([['Última copia', !copia.data ? 'sin datos' : copia.data.ultima ? diaHora(copia.data.ultima) : 'todavía ninguna', !!copia.data?.ultima && !vieja(copia.data.ultima)], ['Cuentas', cuentas.data ? `${activas} ${activas === 1 ? 'activa' : 'activas'}` : 'sin datos', !!cuentas.data]] as const).map(([k, v, bien]) => (
+          <div key={k} className="flex items-center justify-between gap-3 border-0 border-t-[1.5px] border-solid border-linea py-3"><dt className="flex items-center gap-2.5"><i aria-hidden="true" className={`size-[11px] rounded-full ${bien ? 'bg-[#2f9c8c]' : 'bg-miel'}`} />{k}</dt><dd className="m-0 font-semibold">{v}</dd></div>
+        ))}
+      </dl>
+      {copia.data?.ultima && vieja(copia.data.ultima) && <p className="aviso m-0">Lleva más de dos días sin salir ninguna copia. Mira por qué en GitHub Actions.</p>}
+      {!gestionar && <button className="boton plano mt-2" onClick={() => setGestionar(true)}>Gestionar cuentas</button>}
+    </section>
+  )
 
   return (
     <div className="pantalla sin-menu">
@@ -53,41 +69,35 @@ export function Admin() {
         <button className="enlace enlace-claro" onClick={() => void auth.signOut({ scope: 'local' })}>Salir</button>
       </header>
       <main className="contenido hoja">
-        <div className="grid items-start gap-3 tableta:gap-6 pc:grid-cols-[2fr_1fr]">
-          <section className="tarjeta">
-            <h2>Cuentas</h2>
-            {cuentas.isError && <div className="mt-3"><Problema>{mensajeDe(cuentas.error)}</Problema></div>}
-            <ul className="m-0 mt-2.5 list-none p-0">
-              {lista.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-0 border-t-[1.5px] border-solid border-linea py-3">
-                  <div className="min-w-0"><b className="font-semibold break-all">{c.email}</b><div className="text-texto-2">{c.rol === 'admin' ? 'Administración' : situacion(c)}</div></div>
-                  {c.rol === 'usuaria' && (
-                    <div className="flex flex-wrap gap-2">
-                      <button className="boton plano" onClick={() => setAccion({ tipo: 'contrasena', cuenta: c })}>Contraseña temporal</button>
-                      <button className="boton plano" onClick={() => setAccion({ tipo: c.activa ? 'desactivar' : 'activar', cuenta: c })}>{c.activa ? 'Desactivar' : 'Activar'}</button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <form onSubmit={enviar} className="mt-3 flex flex-wrap items-end gap-3">
-              <div className="min-w-60 flex-1"><Campo rotulo="Email de la cuenta nueva" name="email" type="email" autoComplete="off" required /></div>
-              <button className="boton coral min-h-13!" disabled={crear.isPending}>Crear cuenta</button>
-            </form>
-            {crear.isError && <div className="mt-3"><Problema>{mensajeDe(crear.error)}</Problema></div>}
-          </section>
-          <div className="flex flex-col gap-3 tableta:gap-6">
-            <section className="tarjeta">
-              <h2>Estado</h2>
-              <dl className="m-0 mt-2.5">
-                {[['Cuentas', cuentas.data ? `${lista.filter((c) => c.activa).length} activas` : 'sin datos'], ['Última copia', !copia.data ? 'sin datos' : copia.data.ultima ? cuando.format(new Date(copia.data.ultima)) : 'todavía ninguna']].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3 border-0 border-t-[1.5px] border-solid border-linea py-3"><dt>{k}</dt><dd className="m-0 font-semibold">{v}</dd></div>
-                ))}
-              </dl>
-              {copia.data?.ultima && vieja(copia.data.ultima) && <p className="aviso m-0">Lleva más de dos días sin salir ninguna copia. Mira por qué en GitHub Actions.</p>}
-            </section>
-            <CambiarContrasena />
-          </div>
+        <div className="grid items-start gap-3 tableta:gap-6 grid-cols-1 pc:grid-cols-[minmax(0,1.87fr)_minmax(0,1fr)]">
+          {gestionar ? (<>
+            <div className="flex flex-col gap-2">
+              <section className="tarjeta">
+                <h2>Cuentas</h2>
+                {cuentas.isError && <div className="mt-3"><Problema>{mensajeDe(cuentas.error)}</Problema></div>}
+                <ul className="m-0 mt-2.5 list-none p-0">
+                  {lista.map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-0 border-t-[1.5px] border-solid border-linea py-3">
+                      <div className="min-w-0"><b className="font-semibold break-all">{c.email}</b><div className="text-texto-2">{c.rol === 'admin' ? 'Administración' : situacion(c)}</div></div>
+                      {c.rol === 'usuaria' && (
+                        <div className="flex flex-wrap gap-2">
+                          <button className="boton plano" onClick={() => setAccion({ tipo: 'contrasena', cuenta: c })}>Contraseña temporal</button>
+                          <button className="boton plano" onClick={() => setAccion({ tipo: c.activa ? 'desactivar' : 'activar', cuenta: c })}>{c.activa ? 'Desactivar' : 'Activar'}</button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <form onSubmit={enviar} className="mt-3 flex flex-wrap items-end gap-3">
+                  <div className="min-w-60 flex-1"><Campo rotulo="Email de la cuenta nueva" name="email" type="email" autoComplete="off" required /></div>
+                  <button className="boton coral min-h-13!" disabled={crear.isPending}>Crear cuenta</button>
+                </form>
+                {crear.isError && <div className="mt-3"><Problema>{mensajeDe(crear.error)}</Problema></div>}
+              </section>
+              <button className="enlace self-start" onClick={() => setGestionar(false)}>Volver</button>
+            </div>
+            <div className="flex flex-col gap-3 tableta:gap-6">{estado}<CambiarContrasena /></div>
+          </>) : <Mensajes cuentas={lista}>{estado}</Mensajes>}
         </div>
       </main>
       {accion && (

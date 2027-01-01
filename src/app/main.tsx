@@ -10,7 +10,7 @@ import { VersionNueva } from './ui/VersionNueva'
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
     <PersistQueryClientProvider client={cliente} persistOptions={{
-      persister: persistencia, maxAge: CADUCA, buster: '4',
+      persister: persistencia, maxAge: CADUCA, buster: '5',
       dehydrateOptions: { // También lo que falló al refrescar: sin red, lo de antes sigue valiendo.
       shouldDehydrateQuery: (q) => q.state.data !== undefined && !q.meta?.noGuardar, shouldDehydrateMutation: () => false },
     }}>

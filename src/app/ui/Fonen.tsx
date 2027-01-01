@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 
 export type EstadoFonen = 'normal' | 'estudia' | 'bosteza' | 'duerme' | 'celebra'
-export type AccesorioFonen = 'bufanda'
+export type AccesorioFonen = 'bufanda' | 'sobre'
 
 const TRAZO = { fill: 'none', stroke: '#0A3F3B', strokeWidth: 3.2, strokeLinecap: 'round' } as const
 const ojosAbiertos = (
@@ -48,6 +48,12 @@ const bufanda = (
     <path d="M36 104l-3 10M49 109l-1.5 10.5M62 110.5l.5 10.5M75 108l3 10M87 102l4 9" stroke="#FFD9CF" strokeWidth="2.4" strokeLinecap="round" />
   </>
 )
+const sobre = (
+  <g transform="rotate(-5 60 112)">
+    <rect x="40" y="101" width="40" height="26" rx="4" fill="#FFF6DD" stroke="#D2A93F" strokeWidth="1.5" /><path d="M41 103l19 13 19-13" fill="none" stroke="#D2A93F" strokeWidth="2" />
+    <path d="M60 122c-5-3.5-7-6-7-8.5a3.6 3.6 0 0 1 7-1.2a3.6 3.6 0 0 1 7 1.2c0 2.5-2 5-7 8.5z" fill="#E2566A" />
+  </g>
+)
 interface Props { estado?: EstadoFonen; accesorios?: readonly AccesorioFonen[]; className?: string; quieto?: boolean }
 
 export function Fonen({ estado = 'normal', accesorios = [], className = '', quieto = false }: Props) {
@@ -71,6 +77,7 @@ export function Fonen({ estado = 'normal', accesorios = [], className = '', quie
       <circle cx="43" cy="92" r="3.6" fill="#FFB3A3" /><circle cx="77" cy="92" r="3.6" fill="#FFB3A3" />
       {CARAS[estado]}
       {accesorios.includes('bufanda') && bufanda}
+      {accesorios.includes('sobre') && sobre}
     </svg>
   )
 }

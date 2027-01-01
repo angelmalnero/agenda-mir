@@ -6,6 +6,7 @@ import { hitosDesde } from '../../compartido/mir'
 import { diaRelativo, diasEntre, duracion, hoyEn, nombreDia, nombreMes, numeroDia } from '../../compartido/tiempo'
 import type { Hito, Inicio, Nota, Perfil, Rotacion } from '../../compartido/valores'
 import { guardar, useDatos } from '../datos/cola'
+import { celebrarSi } from '../ui/Celebra'
 import { Dialogo } from '../ui/Dialogo'
 import { CampoDia } from '../ui/Fecha'
 import { Casilla, Cruz } from '../ui/iconos'
@@ -43,7 +44,7 @@ function Dentro({ datos }: { datos: Inicio }) {
           <ol className="m-0 mt-2 grid list-none p-0 tableta:mt-3 tableta:auto-cols-fr tableta:grid-flow-col" aria-label={`${hechos} de ${hitos.length} hitos hechos`}>
             {hitos.map((h, i) => <li key={h.id} className="relative flex gap-3 pb-3 tableta:block tableta:pb-0">
               {i < hitos.length - 1 && <i aria-hidden="true" className="absolute top-8 bottom-[-.4rem] left-[21px] w-1 bg-[#ccd5f3] tableta:top-5 tableta:right-[-.375rem] tableta:bottom-auto tableta:left-9 tableta:h-1 tableta:w-auto" />}
-              <button className="relative grid size-11 flex-none place-items-center border-0 bg-transparent p-0" aria-pressed={h.hecho} aria-label={`${h.nombre}, ${h.hecho ? 'hecho' : 'sin hacer'}`} onClick={() => guardar([poner('hitos', { ...h, hecho: !h.hecho })])}><span className={`grid size-8 place-items-center rounded-full border-4 border-solid ${h.hecho ? 'border-(--elegido) bg-(--elegido) text-white' : h.id === sig?.id ? 'border-coral bg-coral shadow-[0_0_0_5px_rgb(255_155_133/.3)]' : 'border-[#aab8e8] bg-tarjeta'}`}>{h.hecho && <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8.500l3.200 3.200L13 5" /></svg>}</span></button>
+              <button className="relative grid size-11 flex-none place-items-center border-0 bg-transparent p-0" aria-pressed={h.hecho} aria-label={`${h.nombre}, ${h.hecho ? 'hecho' : 'sin hacer'}`} onClick={() => { const c = [poner('hitos', { ...h, hecho: !h.hecho })]; celebrarSi(datos, c); guardar(c) }}><span className={`grid size-8 place-items-center rounded-full border-4 border-solid ${h.hecho ? 'border-(--elegido) bg-(--elegido) text-white' : h.id === sig?.id ? 'border-coral bg-coral shadow-[0_0_0_5px_rgb(255_155_133/.3)]' : 'border-[#aab8e8] bg-tarjeta'}`}>{h.hecho && <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8.500l3.200 3.200L13 5" /></svg>}</span></button>
               <button className="min-w-0 border-0 bg-transparent p-0 pr-2 text-left tableta:mt-1.5 tableta:min-h-11 tableta:pl-1.5" onClick={() => abrir({ que: 'hito', de: h })}><b className="block truncate font-semibold">{h.nombre}</b><span className="text-[.9375rem] text-texto-2">{fechaHito(h, hoy)}</span></button>
             </li>)}
           </ol>

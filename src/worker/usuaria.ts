@@ -1,7 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import type { Respuesta } from '../compartido/cambios'
-import { archivoDatos, envio, intervalo } from '../compartido/esquemas'
+import { archivoDatos, envio, idCuenta, intervalo } from '../compartido/esquemas'
 import { AJUSTES_INICIALES, CATEGORIAS_INICIALES, PERFIL_INICIAL, type Ajustes, type Categoria, type Evento, type Inicio, type Perfil } from '../compartido/valores'
 import { bdDe, sinError } from './bd'
 import type { Entorno } from './entorno'
@@ -33,6 +33,11 @@ export const usuaria = new Hono<Entorno>()
     const { id, cambios } = c.req.valid('json')
     const r = sinError(await bdDe(c.env, c.get('sesion').token).rpc('guardar_cambios', { envio: id, cambios })) as Respuesta
     return c.json(r, r.choques.length ? 409 : 200)
+  })
+  .post('/mensajes/:id/abrir', zValidator('param', idCuenta), async (c) => {
+    // La fecha la pone la base de datos, y solo si ya le ha llegado.
+    const r = sinError(await bdDe(c.env, c.get('sesion').token).from('mensajes').update({ abierto_en: new Date().toISOString() }).eq('id', c.req.valid('param').id).select('id')) as unknown[]
+    return r.length ? c.body(null, 204) : c.json({ error: 'no_existe' }, 404)
   })
   .get('/datos', async (c) => {
     const { perfil, ajustes, ...r } = sinError(await bdDe(c.env, c.get('sesion').token).rpc('exportar_datos')) as Crudo

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { diasEntre, hoyEn } from '../../compartido/tiempo'
-import type { Ajustes, Inicio, Perfil, TamanoTexto, Tema } from '../../compartido/valores'
+import { poner as ponerFila } from '../../compartido/cambios'
+import { diasEntre, hoyEn, mayuscula } from '../../compartido/tiempo'
+import { COLORES, type Ajustes, type Categoria, type Inicio, type Perfil, type Seccion, type TamanoTexto, type Tema } from '../../compartido/valores'
 import { useAjustes } from '../datos/aspecto'
 import { auth } from '../datos/auth'
 import { guardar, useCola, useDatos } from '../datos/cola'
@@ -9,6 +10,8 @@ import { usePermisos } from '../datos/sesion'
 import { Problema } from '../ui/Campo'
 import { Dialogo } from '../ui/Dialogo'
 import { CampoDia } from '../ui/Fecha'
+import { reducirFoto } from '../ui/foto'
+import { Interruptor } from '../ui/Mir'
 import { Pantalla } from '../ui/Pantalla'
 import { useAhora } from '../ui/useAhora'
 
@@ -52,6 +55,59 @@ export function Apariencia({ a }: { a: Ajustes }) {
         </div>
       </section>
   </>)
+}
+
+const ponerAjustes = (v: Partial<Ajustes>, texto: string | null = null) => guardar([{ tabla: 'ajustes', tipo: 'poner', datos: v }], texto)
+const DE_SIEMPRE = [['practicas', 'Prácticas'], ['estudio', 'Estudio'], ['test', 'Test'], ['gimnasio', 'Gimnasio'], ['tfg', 'TFG'], ['quedada', 'Quedadas']] as const
+function Colores({ datos }: { datos: Inicio }) {
+  const [id, abrir] = useState<string | null>(null)
+  const de = (x: string) => datos.categorias.find((c) => c.id === x), c = id ? de(id) : undefined
+  const elegir = (x: Categoria, color: Categoria['color']) => { if (color !== x.color) guardar([ponerFila('categorias', { ...x, color })], 'Color cambiado'); abrir(null) }
+  return (
+    <section className="tarjeta" aria-labelledby="t-colores">
+      <h2 id="t-colores">Colores</h2>
+      <div className="mt-1.5 grid grid-cols-2 gap-x-3.5">{DE_SIEMPRE.map(([x, nombre]) => { const k = de(x); return k && <button key={x} className="flex min-h-11 items-center gap-2.5 border-0 bg-transparent p-0 text-left" onClick={() => abrir(x)}><i aria-hidden="true" className={`c-${k.color} size-7 flex-none rounded-[9px] bg-(--c) shadow-[inset_0_2px_0_rgb(255_255_255/.5),0_2px_4px_rgb(10_63_59/.25)]`} />{k.nombre === nombre || k.nombre === nombre.slice(0, -1) ? nombre : k.nombre}</button> })}</div>
+      <Link to="/categorias" className="enlace">Todas las categorías</Link>
+      {c && <Dialogo titulo={`Color de ${c.nombre}`} alCerrar={() => abrir(null)}><div role="radiogroup" aria-label="Color" className="mt-3 mb-4 flex flex-wrap gap-3">{COLORES.map((x) => <button key={x} type="button" role="radio" aria-checked={c.color === x} aria-label={mayuscula(x === 'salmon' ? 'salmón' : x)} className={`chapa c-${x} size-12 p-0!`} onClick={() => elegir(c, x)} />)}</div><button className="boton plano" onClick={() => abrir(null)}>Cerrar</button></Dialogo>}
+    </section>
+  )
+}
+function Cabecera({ a }: { a: Ajustes }) {
+  const [fallo, fallar] = useState(false)
+  async function elegir(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    fallar(false)
+    try { ponerAjustes({ foto: await reducirFoto(f) }, 'Foto puesta') } catch { fallar(true) }
+  }
+  return (
+    <section className="tarjeta" aria-labelledby="t-cabecera">
+      <h2 id="t-cabecera">Cabecera de Hoy</h2>
+      <label className="mt-2 block text-sm text-texto-2">Una frase tuya<input key={a.frase} className="campo mt-1 min-h-11.5! rounded-[13px]! text-base text-texto" maxLength={80} placeholder="La que te anime a empezar" defaultValue={a.frase ?? ''} onBlur={(e) => { const t = e.target.value.trim() || null; if (t !== a.frase) ponerAjustes({ frase: t }) }} /></label>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        {a.foto && <img src={a.foto} alt="Tu foto de cabecera" className="h-14 w-22 rounded-xl object-cover" />}
+        <label className="archivo boton plano">{a.foto ? 'Cambiar foto' : 'Poner una foto'}<input type="file" accept="image/*" onChange={(e) => void elegir(e)} /></label>
+        {a.foto && <button className="enlace" onClick={() => ponerAjustes({ foto: null }, 'Foto quitada')}>Quitarla</button>}
+      </div>
+      {fallo && <div className="mt-3"><Problema>No puedo abrir esa foto. Prueba con otra.</Problema></div>}
+    </section>
+  )
+}
+function Secciones({ a }: { a: Ajustes }) {
+  const cambiar = (s: Seccion, ver: boolean) => ponerAjustes({ ocultas: ver ? a.ocultas.filter((x) => x !== s) : [...a.ocultas, s] })
+  return (
+    <section className="tarjeta" aria-labelledby="t-secciones">
+      <h2 id="t-secciones">Qué se ve</h2>
+      <div className="mt-1.5 grid gap-1">
+        <Interruptor texto="MIR" puesto={!a.ocultas.includes('mir')} alCambiar={(v) => cambiar('mir', v)} />
+        <Interruptor texto="Prácticas y TFG" puesto={!a.ocultas.includes('practicas')} alCambiar={(v) => cambiar('practicas', v)} />
+        <Interruptor texto="Todo más junto" nota="Cabe más en la pantalla." puesto={a.densidad === 'compacta'} alCambiar={(v) => ponerAjustes({ densidad: v ? 'compacta' : 'normal' })} />
+      </div>
+      <p className="mt-2 mb-0 text-sm text-texto-2">Lo que escondas no se borra.</p>
+      <Link to="/?editar=1" className="enlace">Editar el panel de Hoy</Link>
+    </section>
+  )
 }
 
 type AlPerfil = (v: Partial<Perfil>) => void
@@ -98,6 +154,9 @@ export function Mas() {
       <div className="grid items-start gap-3 tableta:grid-cols-2 tableta:gap-6">
         {/* Hasta tener sus datos no se enseña: se verían ajustes que no son los suyos y no se podrían cambiar. */}
         {datos && <Apariencia a={a} />}
+        {datos && <Colores datos={datos} />}
+        {datos && <Cabecera a={a} />}
+        {datos && <Secciones a={a} />}
         <SobreTi datos={datos} />
         <section className="tarjeta" aria-labelledby="t-semana">
           <h2 id="t-semana">Tu semana</h2>
@@ -107,6 +166,8 @@ export function Mas() {
             <Link to="/pausas" className="boton plano">Festivos y vacaciones</Link>
             <Link to="/categorias" className="boton plano">Categorías</Link>
             <Link to="/estudio" className="boton plano">Horas de estudio</Link>
+            <Link to="/vida" className="boton plano">Listas, hábitos y ánimo</Link>
+            {datos?.mensajes.some((m) => m.abierto_en) && <Link to="/guardadas" className="boton plano">Notas que te han dejado</Link>}
           </div>
         </section>
         <section className="tarjeta" aria-labelledby="t-cuenta">

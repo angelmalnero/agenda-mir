@@ -211,6 +211,12 @@ test('empezar de cero: asignaturas habituales e importar el plan', async ({ page
 
 test('empezar el intensivo no pierde nada', async ({ page }) => {
   const e = await abrir(page, '/mir', { datos: { ...demoMir(), perfil: { ...PERFIL_INICIAL, apodo: 'Clara', etapa: 'sexto', tour_visto_en: '2027-01-01T09:00:00Z', bienvenida_en: '2027-01-01T09:00:00Z', consejos: ['agenda', 'concentracion'] } } })
+  // El consejo de esta pantalla se ve entero y se va con un toque.
+  const consejo = page.getByRole('button', { name: /^Consejo de Fonen/ }).filter({ visible: true })
+  await expect(consejo).toBeInViewport({ ratio: 1 })
+  await foto(page, 'consejo-mir')
+  await consejo.click()
+  await expect(consejo).toHaveCount(0)
   const antes = structuredClone({ a: e.datos.asignaturas, s: e.datos.simulacros, t: e.datos.tests, v: e.datos.eventos })
   await page.getByRole('button', { name: 'Empiezo el intensivo' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Empezar', exact: true }).click()

@@ -126,6 +126,7 @@ test('administración: exige segundo paso y no enseña nada antes', async ({ pag
 test('administración: cuentas', async ({ page }) => {
   const e = await montar(page, { dentro: sesion({ rol: 'admin', segundo_factor: true }, 'aal2', 'admin@demo.test') })
   await page.goto('/')
+  await page.getByRole('button', { name: 'Gestionar cuentas' }).click()
   await expect(page.getByText('clara@demo.test')).toBeVisible()
   await foto(page, 'administracion')
   await page.getByRole('button', { name: 'Contraseña temporal' }).click()

@@ -30,5 +30,6 @@ export function mensajeDe(e: unknown): string {
   if (c === 'sin_conexion') return 'No hay conexión. Inténtalo cuando vuelva la red.'
   if (c === 'demasiadas_peticiones') return 'Demasiados intentos seguidos. Espera un minuto.'
   if (c === 'email_repetido') return 'Ya hay una cuenta con ese email.'
+  if (c === 'ya_abierto') return 'Ya la ha abierto, así que no se puede cambiar.'
   return 'No se ha podido guardar. Prueba otra vez.'
 }

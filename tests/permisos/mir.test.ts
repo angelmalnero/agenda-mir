@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { borrar, poner, type Cambio, type Respuesta } from '../../src/compartido/cambios'
 import { archivoDatos, envio as esquema } from '../../src/compartido/esquemas'
-import { AJUSTES_INICIALES, PERFIL_INICIAL, SIN_MIR, type Inicio } from '../../src/compartido/valores'
+import { AJUSTES_INICIALES, PERFIL_INICIAL, SIN_MIR, SIN_VIDA, type Inicio } from '../../src/compartido/valores'
 import { abrir, como, type Bd, type Quien } from './bd'
 
 let bd: Bd
@@ -101,11 +101,11 @@ describe('MIR, prácticas y TFG', () => {
       for (const k of TABLAS) expect(n[k]).toEqual([{ ...t[k], version: 1 }])
       expect(n.perfil.vuelta).toBe(2)
 
-      const { vuelta: _v, tfg_titulo: _t, tfg_tutor: _u, ...pviejo } = PERFIL_INICIAL
-      const { intervalos: _i, examen_preguntas: _p, examen_reserva: _r, examen_minutos: _m, fallos_restan: _f, ...aviejo } = AJUSTES_INICIALES
-      void [_v, _t, _u, _i, _p, _r, _m, _f]
+      const { vuelta: _v, tfg_titulo: _t, tfg_tutor: _u, nota_rapida: _n, ...pviejo } = PERFIL_INICIAL
+      const { intervalos: _i, examen_preguntas: _p, examen_reserva: _r, examen_minutos: _m, fallos_restan: _f, panel_movil: _1, panel_tablet: _2, panel_pc: _3, densidad: _4, frase: _5, foto: _6, ocultas: _7, ...aviejo } = AJUSTES_INICIALES
+      void [_v, _t, _u, _n, _i, _p, _r, _m, _f, _1, _2, _3, _4, _5, _6, _7]
       const viejo = archivoDatos.parse({ ...cabecera, datos: { perfiles: pviejo, ajustes: aviejo, categorias: [], eventos: [], prioridades: [], plantillas: [], pausas: [], sesiones: [], apuntes: [] } })
-      expect(viejo.datos).toMatchObject({ ...SIN_MIR, perfiles: { vuelta: 1 }, ajustes: { intervalos: [1, 7, 21, 60] } })
+      expect(viejo.datos).toMatchObject({ ...SIN_MIR, ...SIN_VIDA, perfiles: { vuelta: 1, nota_rapida: null }, ajustes: { intervalos: [1, 7, 21, 60], panel_pc: null, densidad: 'normal', ocultas: [] } })
       await f(`select public.sustituir_datos($1::text::jsonb)`, [JSON.stringify(viejo.datos)])
       expect((await inicio(f)).asignaturas).toEqual([])
     })

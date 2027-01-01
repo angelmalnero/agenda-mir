@@ -1,8 +1,8 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { idCuenta, nuevaCuenta } from '../compartido/esquemas'
-import type { ContrasenaTemporal, Cuenta } from '../compartido/valores'
+import { idCuenta, nuevaCuenta, nuevoMensaje } from '../compartido/esquemas'
+import type { ContrasenaTemporal, Cuenta, MensajeAdmin } from '../compartido/valores'
 import { bdDe, ErrorBd, sinError } from './bd'
 import { contrasenaTemporal } from './contrasena'
 import type { Entorno } from './entorno'
@@ -55,6 +55,10 @@ async function objetivo(env: Env, admin: string, id: string): Promise<UsuarioAut
   return u.app_metadata?.rol === 'usuaria' ? u : null
 }
 
+const COLUMNAS = 'id, para, texto, cuando, fecha, hora, vuelta, abierto_en'
+/** Solo si está abierto o no, nunca cuándo lo abrió. */
+const comoMensaje = ({ abierto_en, hora, ...m }: Omit<MensajeAdmin, 'abierto'> & { abierto_en: string | null }): MensajeAdmin => ({ ...m, hora: hora && hora.slice(0, 5), abierto: abierto_en !== null })
+
 export const admin = new Hono<Entorno>()
   .use(conSesion('admin'), sesionViva)
   .get('/cuentas', async (c) => {
@@ -64,6 +68,31 @@ export const admin = new Hono<Entorno>()
   .get('/copia', async (c) => {
     const r = sinError(await bdDe(c.env, c.get('sesion').token).from('copias').select('creado_en').order('id', { ascending: false }).limit(1))
     return c.json({ ultima: (r as { creado_en: string }[])[0]?.creado_en ?? null })
+  })
+  // Los mensajes van con su propia sesión: manda RLS, que tampoco deja tocar los que ya se han abierto.
+  .get('/mensajes', async (c) => {
+    const r = sinError(await bdDe(c.env, c.get('sesion').token).from('mensajes').select(COLUMNAS).order('creado_en', { ascending: false }).limit(200))
+    return c.json((r as unknown as Parameters<typeof comoMensaje>[0][]).map(comoMensaje))
+  })
+  .post('/mensajes', zValidator('json', nuevoMensaje), async (c) => {
+    const v = c.req.valid('json')
+    if (!(await objetivo(c.env, c.get('sesion').id, v.para))) return c.json({ error: 'sin_permiso' }, 403)
+    sinError(await bdDe(c.env, c.get('sesion').token).from('mensajes').insert(v))
+    await anotar(c.env, c.get('sesion').id, 'guardar_mensaje', v.para)
+    return c.body(null, 201)
+  })
+  .put('/mensajes/:id', zValidator('param', idCuenta), zValidator('json', nuevoMensaje), async (c) => {
+    const { para, ...v } = c.req.valid('json')
+    const r = sinError(await bdDe(c.env, c.get('sesion').token).from('mensajes').update(v).eq('id', c.req.valid('param').id).select('id')) as unknown[]
+    if (!r.length) return c.json({ error: 'ya_abierto' }, 409)
+    await anotar(c.env, c.get('sesion').id, 'guardar_mensaje', para)
+    return c.body(null, 204)
+  })
+  .delete('/mensajes/:id', zValidator('param', idCuenta), async (c) => {
+    const r = sinError(await bdDe(c.env, c.get('sesion').token).from('mensajes').delete().eq('id', c.req.valid('param').id).select('para')) as { para: string }[]
+    if (!r[0]) return c.json({ error: 'ya_abierto' }, 409)
+    await anotar(c.env, c.get('sesion').id, 'borrar_mensaje', r[0].para)
+    return c.body(null, 204)
   })
   .post('/cuentas', zValidator('json', nuevaCuenta), async (c) => {
     const contrasena = contrasenaTemporal()

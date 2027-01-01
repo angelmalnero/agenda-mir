@@ -5,8 +5,9 @@ import type { Permisos } from './datos/auth'
 import { abrirCola, useDatos } from './datos/cola'
 import { useInicio } from './datos/consultas'
 import { useSesion } from './datos/sesion'
-import { Hoy } from './pantallas/Hoy'
+import { editarPanel, Hoy } from './pantallas/Hoy'
 import { Avisos } from './ui/Avisos'
+import { Celebra } from './ui/Celebra'
 
 const Entrar = lazy(() => import('./pantallas/Acceso').then((m) => ({ default: m.Entrar })))
 const PonerContrasena = lazy(() => import('./pantallas/Acceso').then((m) => ({ default: m.PonerContrasena })))
@@ -40,6 +41,8 @@ const VerSimulacro = lazy(() => simulacros().then((m) => ({ default: m.VerSimula
 const Errores = lazy(() => import('./pantallas/Errores').then((m) => ({ default: m.Errores })))
 const Importar = lazy(() => import('./pantallas/Importar').then((m) => ({ default: m.Importar })))
 const Practicas = lazy(() => import('./pantallas/Practicas').then((m) => ({ default: m.Practicas })))
+const Vida = lazy(() => import('./pantallas/Vida').then((m) => ({ default: m.Vida })))
+const Guardadas = lazy(() => import('./pantallas/Vida').then((m) => ({ default: m.Guardadas })))
 const Mas = lazy(() => import('./pantallas/Mas').then((m) => ({ default: m.Mas })))
 const Seguridad = lazy(() => import('./pantallas/Seguridad').then((m) => ({ default: m.Seguridad })))
 const Privacidad = lazy(() => import('./pantallas/Privacidad').then((m) => ({ default: m.Privacidad })))
@@ -55,7 +58,7 @@ function Agenda({ permisos }: { permisos: Permisos }) {
   useEffect(() => abrirCola(permisos.id), [permisos.id])
   useInicio(permisos.id)
   useAspecto()
-  useEffect(() => { const t = setTimeout(() => { void agenda(); void formulario(); void noLlego(); void concentracion(); void mir(); void test() }, 1200); return () => clearTimeout(t) }, [])
+  useEffect(() => { const t = setTimeout(() => { void agenda(); void formulario(); void noLlego(); void concentracion(); void mir(); void test(); void editarPanel() }, 1200); return () => clearTimeout(t) }, [])
   return (<>
     <Routes>
       <Route path="/" element={<Portada />} />
@@ -82,11 +85,14 @@ function Agenda({ permisos }: { permisos: Permisos }) {
       <Route path="/mir/errores" element={<Errores />} />
       <Route path="/mir/importar" element={<Importar />} />
       <Route path="/practicas" element={<Practicas />} />
+      <Route path="/vida" element={<Vida />} />
+      <Route path="/guardadas" element={<Guardadas />} />
       <Route path="/mas" element={<Mas />} />
       <Route path="/seguridad" element={<Seguridad />} />
       <Route path="/privacidad" element={<Privacidad />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <Celebra />
     <Avisos />
   </>)
 }

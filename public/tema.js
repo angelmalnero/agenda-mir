@@ -3,4 +3,5 @@ try {
   var a = JSON.parse(localStorage.getItem('aspecto') || '{}')
   if (a.tema) document.documentElement.dataset.tema = a.tema
   if (a.texto) document.documentElement.dataset.texto = a.texto
+  if (a.densidad) document.documentElement.dataset.densidad = a.densidad
 } catch { /* sin almacenamiento, se queda el tema inicial */ }

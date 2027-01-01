@@ -2,7 +2,7 @@
 
 Agenda personal para quien está en 6º de Medicina y prepara el MIR. Funciona en móvil, tablet y PC, se instala como app y cada persona monta su propia copia, con sus datos en sus propias cuentas gratuitas.
 
-**Estado:** en construcción, pero ya se puede usar. Tiene la agenda completa (eventos, repeticiones, plantillas de semana, tiempo libre y «Hoy no llego»), el modo concentración con sus horas de estudio, y la parte del MIR: vueltas, asignaturas, tests, simulacros con sus repasos colocados en la agenda y cuaderno de errores. También lleva las rotaciones y el TFG, una bienvenida que lo configura en tres minutos y copias de seguridad diarias. Todo funciona también sin conexión.
+**Estado:** en construcción, pero ya se puede usar. Tiene la agenda completa (eventos, repeticiones, plantillas de semana, tiempo libre y «Hoy no llego»), el modo concentración con sus horas de estudio, y la parte del MIR: vueltas, asignaturas, tests, simulacros con sus repasos colocados en la agenda y cuaderno de errores. El panel de Hoy se monta a gusto de cada persona, con tarjetas distintas en móvil, tablet y PC, y hay listas, hábitos, colores y secciones que se pueden esconder. También lleva las rotaciones y el TFG, una bienvenida que lo configura en tres minutos y copias de seguridad diarias. Todo funciona también sin conexión.
 
 Los datos del examen (preguntas, tiempo y cuánto resta un fallo) son los de convocatorias recientes y se cambian en la app. El peso de cada asignatura lo pone cada persona, y el percentil y el puesto solo salen si los da su academia: la app no los calcula. El plan de la academia se puede importar pegando el texto o con un CSV.
 

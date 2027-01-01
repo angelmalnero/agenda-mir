@@ -14,12 +14,13 @@ export function useAspecto() {
   const datos = useDatos()
   const ahora = useAhora()
   const tema = datos && temaEfectivo(datos.ajustes, ahora)
-  const texto = datos?.ajustes.tamano_texto
+  const texto = datos?.ajustes.tamano_texto, densidad = datos?.ajustes.densidad
   useEffect(() => {
-    if (!tema || !texto) return
+    if (!tema || !texto || !densidad) return
     document.documentElement.dataset.tema = tema
     document.documentElement.dataset.texto = texto
+    document.documentElement.dataset.densidad = densidad
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', tema === 'guardia' ? '#0A322E' : '#0C4F49')
-    try { localStorage.setItem('aspecto', JSON.stringify({ tema, texto })) } catch { /* sin almacenamiento */ }
-  }, [tema, texto])
+    try { localStorage.setItem('aspecto', JSON.stringify({ tema, texto, densidad })) } catch { /* sin almacenamiento */ }
+  }, [tema, texto, densidad])
 }

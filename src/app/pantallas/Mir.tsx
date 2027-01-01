@@ -6,6 +6,8 @@ import { aciertoDe, conComa, estadoVuelta, marcarTemas, netasDe, ORDINALES, para
 import { diaRelativo, diasEntre, horaDe, hoyEn, mayuscula, nombreMes, numeroDia, sumarDias } from '../../compartido/tiempo'
 import { ASIGNATURAS, PESOS, type Ajustes, type Asignatura, type Inicio, type Vuelta } from '../../compartido/valores'
 import { guardar, useDatos } from '../datos/cola'
+import { celebrarSi } from '../ui/Celebra'
+import { Consejo } from '../ui/Consejo'
 import { Dialogo } from '../ui/Dialogo'
 import { CampoDia } from '../ui/Fecha'
 import { Casilla, Cruz } from '../ui/iconos'
@@ -87,7 +89,8 @@ function Dentro({ datos }: { datos: Inicio }) {
                 </tr>
               })}</tbody>
             </table>
-            <Link to="/mir/asignaturas" className="enlace mt-1">{l.length > 5 ? `Ver las ${l.length}` : 'Cambiar asignaturas'}</Link>
+            <span className="con-consejo"><Link to="/mir/asignaturas" className="enlace mt-1">{l.length > 5 ? `Ver las ${l.length}` : 'Cambiar asignaturas'}</Link><span className="hidden tableta:contents"><Consejo de="mir" lado="arriba-izquierda">Entra en una asignatura y marca lo que ya has visto. Con eso sé si vas a tiempo.</Consejo></span></span>
+            <div className="tableta:hidden"><Consejo de="mir" lado="menu">Entra en una asignatura y marca lo que ya has visto. Con eso sé si vas a tiempo.</Consejo></div>
             {e.ritmo === 'hecha' && e.numero < 12 && <button className="boton coral mt-2 w-full" onClick={() => guardar([{ tabla: 'perfiles', tipo: 'poner', datos: { vuelta: e.numero + 1 } }], `Empiezas la ${ORDINALES[e.numero]!.toLowerCase()} vuelta`)}>Empezar la {ORDINALES[e.numero]!.toLowerCase()} vuelta</button>}
           </section>
           <div className="contents pc:grid pc:gap-6">
@@ -192,7 +195,7 @@ export function VerAsignatura() {
   const a = datos.asignaturas.find((x) => x.id === id)
   if (!a) return <Navigate to="/mir/asignaturas" replace />
   const n = datos.perfil.vuelta, { intervalos } = datos.ajustes, acierto = aciertoDe(a.nombre, datos.tests), hechos = vistos(a, n)
-  const marcar = (i: readonly number[], si: boolean, t: string | null = null) => cambiarAsig(marcarTemas(a, i, n, si, hoy, intervalos), t)
+  const marcar = (i: readonly number[], si: boolean, t: string | null = null) => { const m = marcarTemas(a, i, n, si, hoy, intervalos); celebrarSi(datos, [poner('asignaturas', m)]); cambiarAsig(m, t) }
   const sola = a.temas.length === 1 && a.temas[0]!.nombre === 'Asignatura entera'
   function renombrar(t: string) {
     if (!t || t === a!.nombre || datos!.asignaturas.some((x) => x.nombre === t)) return

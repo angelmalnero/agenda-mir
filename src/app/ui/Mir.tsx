@@ -47,10 +47,10 @@ export function Barra({ parte, className = 'h-2', color = 'bg-(--elegido)' }: { 
 export function BarrasNetas({ lista, restan, alto = 88 }: { lista: readonly Simulacro[]; restan: number; alto?: number }) {
   const l = lista.slice(-4), mayor = Math.max(1, ...l.map((s) => netasDe(s, restan)))
   return (
-    <ul className="cifras m-0 mt-2.5 flex list-none items-end gap-2.5 p-0" style={{ height: alto }} aria-label="Netas de los últimos">
+    <ul className="cifras m-0 mt-2.5 flex list-none items-end gap-2.5 p-0 @max-[13rem]:gap-1.5" style={{ height: alto }} aria-label="Netas de los últimos">
       {l.map((s, i) => {
         const n = netasDe(s, restan), ultimo = i === l.length - 1
-        return <li key={s.id} aria-label={`${conComa(n)} netas`} className={`min-w-0 flex-1 rounded-t-[13px] rounded-b-[5px] px-2.5 pt-1.5 leading-tight ${ultimo ? 'bg-(--elegido) text-xl font-semibold text-white' : 'bg-[#b9ddd4] text-[#0a3f3b]'}`} style={{ height: `${Math.max(36, Math.round((100 * Math.max(0, n)) / mayor))}%` }}>{conComa(n)}</li>
+        return <li key={s.id} aria-label={`${conComa(n)} netas`} className={`min-w-0 flex-1 rounded-t-[13px] rounded-b-[5px] px-2.5 pt-1.5 leading-tight @max-[13rem]:px-0 @max-[13rem]:text-center @max-[13rem]:text-sm ${ultimo ? 'bg-(--elegido) text-xl font-semibold text-white' : 'bg-[#b9ddd4] text-[#0a3f3b]'}`} style={{ height: `${Math.max(36, Math.round((100 * Math.max(0, n)) / mayor))}%` }}>{conComa(n)}</li>
       })}
     </ul>
   )
